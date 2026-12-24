@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block assets %}<script src="/static/settings.js" defer></script>{% endblock %}
+{% block content %}
+{% if request.query_params.get('saved') %}<p role="status" class="notice">Preferences saved for this account.</p>{% endif %}
+{% if request.query_params.get('cleared') %}<p role="status" class="notice">Local history cleared. Refresh to start a new snapshot.</p>{% endif %}
+<div class="settings-grid">
+  <form action="/settings" method="post" id="preferences">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <section>
+      <h2>Choose your layout</h2>
+      <p>Start with a preset, then choose sections. Switching presets resets section choices.</p>
+      <div class="presets">
+        {% for key, title, description in [('review','Review','Drivers, exposure and changes'),('deep','Deep dive','All sections, including price history')] %}
+        <label><input type="radio" name="preset" value="{{ key }}" {% if prefs.preset == key %}checked{% endif %}>
+        <b>{{ title }}</b><span>{{ description }}</span></label>
+        {% endfor %}
+      </div>
+      {% for group, options in sections.items() %}
+      <fieldset><legend>{{ group }}</legend>
+        {% for key, label in options.items() %}
+        <label><input type="checkbox" name="section" value="{{ key }}" data-group="{{ group }}" data-review="{{ 'yes' if key in defaults else 'no' }}" {% if key in enabled %}checked{% endif %}>{{ label }}</label>
+        {% endfor %}
+      </fieldset>
+      {% endfor %}
+      <p>Price history calls Kite when you expand a listed holding. The other sections use saved data.</p>
+    </section>
+    <section>
+      <h2>Display and sync</h2>
+      <label>Theme <select name="theme">{% for choice in ['system','light','dark'] %}<option value="{{ choice }}" {% if prefs.theme == choice %}selected{% endif %}>{{ choice|capitalize }}</option>{% endfor %}</select></label>
+      <label><input type="checkbox" name="hidden" {% if prefs.hidden %}checked{% endif %}>Hide amounts on both pages</label>
+      <label><input type="checkbox" name="sync" {% if prefs.sync %}checked{% endif %}>Sync holdings on launch</label>
+      <p>Kite always checks account identity before showing saved data.</p>
+    </section>
+    <div class="line save-actions"><button>Save changes</button><button class="subtle" name="reset" value="yes">Reset to defaults</button></div>
+  </form>
+  <div class="side">
+    <section><h2>Layout preview</h2><div id="preview" aria-live="polite"></div></section>
+    <section><h2>{{ 'Sync failed' if error else 'Account verified' }}</h2>
+      <p>{{ error or 'Kite CLI · Read-only access' }}</p>
+      <p>{{ checked or 'No saved snapshot' }}</p>
+      <p>To reconnect, stop Kite Lens with Ctrl+C and restart the launcher. Follow the Kite login prompts.</p>
+      <form method="post" action="/settings/refresh"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Refresh now</button></form>
+    </section>
+    <section><h2>Local history</h2>
+      <p>Remove all saved days, including the latest holdings and cached prices for this account. Your preferences and Kite account stay intact.</p>
+      <details><summary>Clear local history</summary>
+        <form method="post" action="/clear"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <label><input type="checkbox" required name="confirm" value="yes">I understand this cannot be undone.</label>
+        <button>Delete this account’s history</button></form>
+      </details>
+    </section>
+  </div>
+</div>
+{% endblock %}

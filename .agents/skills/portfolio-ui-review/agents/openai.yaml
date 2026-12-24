@@ -1,0 +1,4 @@
+interface:
+  display_name: "Portfolio UI Review"
+  short_description: "Check dashboard readability, accessibility and privacy"
+  default_prompt: "Use $portfolio-ui-review to review the changed dashboard screens."

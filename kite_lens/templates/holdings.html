@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% macro prices(item) %}
+  {% if 'prices' in enabled and item.kind == 'Listed' %}
+    {% if item.token %}<div class="instrument" data-token="{{ item.token }}" data-hidden="{{ 1 if hidden else 0 }}" aria-live="polite"></div>
+    {% else %}<p>Price history needs a single verified instrument token. Check Position details or refresh.</p>{% endif %}
+  {% endif %}
+{% endmacro %}
+{% block assets %}
+<link rel="stylesheet" href="/static/holdings.css">
+<script src="/static/holdings.js" defer></script>
+{% endblock %}
+{% block content %}
+{% if stats.total %}
+{% if 'close' in enabled %}
+<section class="close-card">
+  <h2>Listed change from previous close · {{ money(review.close_total, True) }}</h2>
+  <p>{{ review.covered }} of {{ review.listed }} listed rows covered. Uses current units and excludes funds. Actual trading results can differ.</p>
+</section>
+{% endif %}
+{% set show_impact = 'impact' in enabled and impact_rows %}
+{% if show_impact %}
+<div class="switch" role="group" aria-label="Holdings view">
+  <button aria-pressed="true" data-view="impact">Portfolio impact</button>
+  <button aria-pressed="false" data-view="positions">Position details</button>
+</div>
+{% endif %}
+{% for impact in ([true,false] if show_impact else [false]) %}
+{% set columns = impact_columns if impact else columns %}
+{% set items = impact_rows if impact else rows %}
+<section class="positions" id="{{ 'impact' if impact else 'positions' }}" {% if show_impact and not impact %}hidden{% endif %}>
+  {% if impact %}
+  <div class="guide">
+    <h2>Which investments moved your return?</h2>
+    {% if stats.cost %}
+    <p>Open return is <b>{{ percent(stats.change, True) }}</b>. {% if review['items'][0].gain %}<b>{{ review['items'][0].name }}</b> has the largest impact at <b>{{ points(review['items'][0].impact) }}</b>.{% endif %}</p>
+    {% else %}<p>Impact is unavailable because the total matched cost is zero.</p>{% endif %}
+    {% if review.shifted %}
+    <p><b>{{ review.shifted.name }}</b> shows the largest weight shift, from {{ percent(review.shifted.cost / stats.cost) }} of cost to {{ percent(review.shifted.weight) }} of value.</p>
+    {% endif %}
+    <p>Impact divides each gain or loss by total matched cost. Both measures use {{ stats.matched }} of {{ stats.total }} rows with reliable prices and costs. Folios are combined. pp means percentage points.</p>
+  </div>
+  {% endif %}
+  <div class="tools">
+    <label class="search">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="search" autocomplete="off" placeholder="Search name or ISIN" aria-label="Search name or ISIN">
+    </label>
+    <div class="filters" role="group" aria-label="Holding type">
+      {% for kind in ["All", "Listed", "Mutual funds"] %}
+      <button type="button" aria-pressed="{{ 'true' if loop.first else 'false' }}" data-kind="{{ '' if loop.first else kind }}">{{ kind }}</button>
+      {% endfor %}
+    </div>
+    <div class="compact-sort">
+      <label>Sort by <select>{% for label in columns %}<option value="{{ loop.index0 }}">{{ label }}</option>{% endfor %}</select></label>
+      <button type="button" class="direction"></button>
+    </div>
+  </div>
+  <div class="explanation">
+    <strong role="status" class="count">{{ items|length }} of {{ items|length }} rows</strong>
+    <p>{{ "Sorted by absolute gain or loss initially. Select a name to see the calculation." if impact else "Weights use the full priced portfolio. Select a name for details." }}</p>
+  </div>
+  <table aria-label="Open holdings and unrealised changes">
+    <thead><tr>{% for label in columns %}
+      <th scope="col"><button type="button">{{ label }}<span aria-hidden="true"></span></button></th>
+    {% endfor %}</tr></thead>
+    {% for row, ranks in items %}
+    {% if impact %}
+    <tbody data-kind="{{ row.kind }}" data-ranks="{{ ranks|tojson|forceescape }}" data-id="{{ row.instrument }}">
+      <tr>
+        <th scope="row"><button class="expand" type="button" aria-controls="impact-{{ loop.index }}" aria-expanded="false">
+          <span>{{ row.name }}</span><small>{{ row.kind }}{% if row.count > 1 %} · {{ row.count }} rows{% endif %}</small>
+        </button></th>
+        <td data-label="Weight">{{ percent(row.weight) }}</td>
+        <td data-label="Weight shift">{{ points(row.shift) }}</td>
+        <td data-label="Return">{{ percent(row.change, True) }}</td>
+        <td data-label="Gain / loss">{{ money(row.gain, True) }}</td>
+        <td data-label="Impact" class="{{ 'positive' if row.gain > 0 else 'negative' if row.gain < 0 else '' }}"><strong>{{ points(row.impact) }}</strong></td>
+      </tr>
+      <tr class="detail" id="impact-{{ loop.index }}" hidden><td colspan="6">
+        <dl><div><dt>Combined cost</dt><dd>{{ money(row.cost) }}</dd></div>
+        <div><dt>Current value</dt><dd>{{ money(row.value) }}</dd></div>
+        <div><dt>Contribution to open return</dt><dd>{{ money(row.gain, True) }} / {{ money(stats.cost) }} = {{ points(row.impact) }}</dd></div></dl>
+        {% if not row.cost %}<p>Individual return unavailable because cost is zero.</p>{% endif %}
+        {{ prices(row) }}
+      </td></tr>
+    </tbody>
+    {% else %}
+    {% set p = row.position %}
+    {% set tone = "negative" if row.gain and row.gain < 0 else "positive" if row.gain else "" %}
+    <tbody data-kind="{{ p.kind }}" data-ranks="{{ ranks|tojson|forceescape }}" data-id="{{ p.instrument }}">
+      <tr>
+        <th scope="row">
+          <button class="expand" type="button" aria-controls="detail-{{ loop.index }}" aria-expanded="false">
+            <span>{{ p.name }}</span>
+            <small>{{ p.kind }}</small>
+          </button>
+        </th>
+        <td data-label="Units">{{ units(p.units) }}</td>
+        <td data-label="Avg. cost">{{ money(p.average) }}</td>
+        <td data-label="{{ 'Price' if p.kind == 'Listed' else 'NAV' }}">{{ money(p.price) }}</td>
+        <td data-label="Value"><strong>{{ money(row.value) }}</strong></td>
+        <td data-label="Weight">{{ percent(row.weight) }}</td>
+        <td data-label="Gain / loss" class="{{ tone }}">{{ money(row.gain, True) }}</td>
+        <td data-label="Return" class="{{ tone }}">{{ percent(row.change, True) }}</td>
+      </tr>
+      <tr class="detail" id="detail-{{ loop.index }}" hidden>
+        <td colspan="8"><dl>
+          <div><dt>Open cost</dt><dd>{{ money(row.cost) }}</dd></div>
+          <div><dt>{{ "ISIN" if p.kind == "Listed" else "Fund symbol" }}</dt><dd>{{ p.instrument }}</dd></div>
+          {% if p.kind == "Listed" %}
+          <div><dt>Exchange</dt><dd>{{ p.exchange or "Unavailable" }}</dd></div>
+          {% else %}
+          <div><dt>NAV date</dt><dd>{{ p.nav_date or "Unavailable" }}</dd></div>
+          {% endif %}
+          {% if 'close' in enabled and p.kind == 'Listed' %}
+          <div><dt>Previous close</dt><dd>{{ money(p.close) }}</dd></div>
+          <div><dt>Change at current units</dt><dd>{{ money(row.close_delta, True) }}</dd></div>
+          {% endif %}
+        </dl>
+        {{ prices(p) }}
+        {% if row.cost == 0 %}<p>Return unavailable because cost is zero.</p>{% endif %}
+        {% if p.price is none and row.cost is not none %}<p>Without a price, this cost is excluded from Overview comparisons.</p>{% endif %}
+        </td>
+      </tr>
+    </tbody>
+    {% endif %}
+    {% endfor %}
+  </table>
+  <div class="no-match" hidden><h2>No matching holdings</h2><button type="button">Clear filters</button></div>
+</section>
+{% endfor %}
+{% if not stats.value %}<aside>Weights unavailable · {{ 'Zero covered value' if stats.value == 0 else 'No priced rows' }}</aside>{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-IN" data-theme="{{ prefs.theme }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page|capitalize }} · Kite Lens</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="stylesheet" href="/static/overview.css">
+<link rel="stylesheet" href="/static/review.css">
+{% if (page == 'overview' and 'balances' in enabled) or (page == 'holdings' and 'prices' in enabled) %}
+{% if not hidden %}<script src="/static/chart.umd.js" defer></script>{% endif %}
+<script src="/static/charts.js" defer></script>
+{% endif %}
+{% block assets %}{% endblock %}
+</head>
+<body>
+<header><div class="wrap line">
+  <div class="brand"><svg width="31" height="34" viewBox="0 0 32 36" aria-hidden="true"><path fill="currentColor" d="M1 13 29 1 18 33 13 17Z"/><path fill="#8ad8af" d="M1 13 29 1 13 17Z"/><path fill="currentColor" d="M10 20 1 33 12 25Z"/></svg>Kite Lens</div>
+  {% set suffix = '?hidden=1' if hidden else '' %}
+  <nav aria-label="Portfolio">
+    <a href="/{{ suffix }}" {% if page == 'overview' %}aria-current="page"{% endif %}>Overview</a>
+    <a href="/holdings{{ suffix }}" {% if page == 'holdings' %}aria-current="page"{% endif %}>Holdings</a>
+    <a href="/settings{{ suffix }}" {% if page == 'settings' %}aria-current="page"{% endif %}>Settings</a>
+  </nav>
+  <div class="actions">
+    <form method="post" action="/visibility">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="path" value="{{ request.url.path }}">
+      <input type="hidden" name="hide" value="{{ 'no' if hidden else 'yes' }}">
+      <button class="subtle">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>{% if hidden %}<path d="M3 3L21 21"/>{% endif %}</svg>
+      {{ "Show" if hidden else "Hide" }} amounts</button></form>
+    <form action="{{ request.url.path if page != 'overview' else '' }}/refresh{{ suffix }}" method="post">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 -1 7M20 4v6h-6"/></svg>Refresh</button>
+    </form>
+  </div>
+</div></header>
+<main class="wrap">
+  <div class="line heading"><h1>{{ page|capitalize }}</h1><span>{{ 'Last successful sync · ' ~ checked if checked else 'No saved snapshot' }}</span></div>
+  {% if paused %}<aside>Sync on launch is off. Use Refresh to fetch current holdings.</aside>{% endif %}
+  {% if error %}<aside role="alert"><strong>Stale balances · Sync failed.</strong> {{ error }}</aside>{% endif %}
+  {% if warnings|length == 1 %}
+  <aside>{{ warnings[0] }}</aside>
+  {% elif warnings %}
+  <details><summary>Data notes ({{ warnings|length }}) · {{ warnings[0] }}</summary>
+    {% if warnings|length > 1 %}<ul>{% for note in warnings[1:] %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}
+  </details>
+  {% endif %}
+  {% if page != 'settings' and not stats.total %}
+    <section class="empty"><h2>No open holdings</h2><p>There are no eligible positions in this snapshot.</p></section>
+  {% endif %}
+  {% block content %}{% endblock %}
+  <footer>Kite CLI · Read-only · Saved on this device</footer>
+</main>
+</body>
+</html>

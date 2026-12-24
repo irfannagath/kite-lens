@@ -1,0 +1,4 @@
+interface:
+  display_name: "Portfolio Validation"
+  short_description: "Verify holdings, gains, weights and snapshot dates"
+  default_prompt: "Use $portfolio-validation to check the affected figures against synthetic holdings."

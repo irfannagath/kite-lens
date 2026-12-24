@@ -1,0 +1,73 @@
+[hidden] { display: none !important }
+.positions { padding: 0; border-radius: 18px }
+.tools,.filters,.search,.explanation,.compact-sort { display: flex; align-items: center; gap: 12px }
+.tools,.explanation { justify-content: space-between; flex-wrap: wrap; padding: 22px 24px 0 }
+.search { position: relative; width: min(360px,100%) }
+.search svg { position: absolute; left: 14px; width: 18px; fill: none; stroke: var(--muted); stroke-width: 2 }
+input,select { background: var(--paper); color: var(--text); border: 1px solid var(--border);
+  border-radius: 10px; padding: 11px; font: inherit; min-width: 0 }
+input { width: 100%; padding-left: 42px }
+input::placeholder { color: var(--muted) }
+.filters { gap: 2px; background: var(--track); border-radius: 12px; padding: 4px }
+.positions button { background: transparent; color: var(--muted); padding: 10px 14px }
+.filters button[aria-pressed="true"] { background: var(--paper); color: var(--accent); box-shadow: 0 1px 4px #0001 }
+.positions button:hover { color: var(--accent); filter: none }
+.compact-sort { display: none }
+.explanation { padding: 16px 24px; gap: 5px }
+.explanation p,.explanation strong { font-size: 13px }
+table { width: 100%; border-spacing: 0; font-size: 14px; text-align: right }
+thead { background: var(--bg) }
+thead th { border-block: 1px solid var(--border) }
+thead button { justify-content: flex-end; width: 100%; white-space: nowrap }
+.positions thead button { font-size: 13px; padding: 14px 9px; gap: 4px }
+thead th:first-child button { justify-content: flex-start; padding-left: 24px }
+thead th:last-child button { padding-right: 22px }
+thead span::before { content: "↕"; font-weight: 400 }
+thead [aria-sort] button { color: var(--accent) }
+[aria-sort="descending"] span::before { content: "↓" }
+[aria-sort="ascending"] span::before { content: "↑" }
+tbody th { width: 26%; text-align: left }
+tbody td { padding: 16px 9px; white-space: nowrap }
+tbody td:last-child { padding-right: 22px }
+tbody + tbody tr:first-child > * { border-top: 1px solid var(--border) }
+tbody tr:first-child:hover { background: var(--bg) }
+.positive { color: var(--accent) }
+.negative { color: light-dark(#b12d26,#ffa899) }
+.positions .expand { display: grid; grid-template-columns: 12px minmax(0,1fr); gap: 4px 10px;
+  width: 100%; color: var(--text); text-align: left; padding: 15px 12px 15px 22px; line-height: 1.4 }
+.expand::before { content: ""; width: 6px; height: 6px; transform: rotate(45deg);
+  border: solid var(--accent); border-width: 2px 2px 0 0; margin-top: 5px; align-self: start }
+.expand[aria-expanded="true"]::before { transform: rotate(135deg) }
+.expand small { grid-column: 2; color: var(--muted); font-size: 12px; font-weight: 500 }
+.detail td { text-align: left; white-space: normal; background: var(--bg); padding: 18px 44px }
+dl { margin: 0; display: flex; gap: 12px 60px; flex-wrap: wrap }
+dt { color: var(--muted); font-size: 13px }
+dd { margin: 3px 0 0; font-weight: 600 }
+.detail p { margin-top: 10px }
+.no-match { text-align: center; padding: 32px }
+.no-match button { margin: 8px auto 0; color: var(--accent); background: var(--track) }
+@media (max-width: 1100px) {
+  .compact-sort { display: flex; justify-content: space-between; width: 100%; font-size: 14px }
+  .compact-sort button { padding-inline: 4px }
+  .compact-sort select { padding: 8px; margin-left: 4px }
+  .tools { padding: 16px 16px 0 }
+  .explanation { padding: 12px 16px }
+  thead { display: none }
+  table,tbody,tbody th,.detail,.detail td { display: block; width: 100% }
+  tbody { border-top: 1px solid var(--border) }
+  tbody + tbody tr:first-child > * { border-top: 0 }
+  tbody tr:first-child { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); padding: 0 16px 16px; gap: 14px }
+  tbody th { grid-column: 1 / -1 }
+  .positions .expand { padding: 16px 0 0; font-size: 16px }
+  tbody td,tbody td:last-child { text-align: left; padding: 0; white-space: normal }
+  tbody td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 12px; margin-bottom: 3px }
+  .detail td:last-child { padding: 16px }
+}
+@media (max-width: 740px) {
+  .search,.filters { width: 100% }
+  .filters button { justify-content: center; flex: 1 0 auto; padding: 11px 4px; font-size: 13px }
+  tbody tr:first-child { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .compact-sort { gap: 3px; flex-wrap: wrap }
+  .compact-sort button { font-size: 13px }
+  .detail dl { gap: 14px 24px }
+}

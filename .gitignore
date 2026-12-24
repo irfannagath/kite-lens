@@ -1,0 +1,40 @@
+# Private portfolio data and local CLI installation
+/data/
+/.runtime/
+/.kite/
+/logs/
+/exports/
+/screenshots/
+*.log
+*.db
+*.sqlite
+*.sqlite3
+*.db-*
+*.sqlite-*
+*.sqlite3-*
+.env
+.env.*
+!.env.example
+
+# Python environments, caches and test output
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+/build/
+/dist/
+
+# Local tools and OS files
+.impeccable/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini

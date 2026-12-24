@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block content %}
+{% if stats.total %}
+  <section class="balances" aria-label="Current balances">
+    <div><h2>Holdings value{% if stats.priced < stats.total %} · Partial{% endif %}</h2>
+      <strong>{{ money(stats.value) }}</strong>
+      <small>{{ stats.priced }} of {{ stats.total }} rows priced</small></div>
+    <div><h2>Open cost{% if stats.matched < stats.total %} · Partial{% endif %}</h2>
+      <strong>{{ money(stats.cost) }}</strong>
+      <small>{{ stats.matched }} of {{ stats.total }} rows with cost and price</small></div>
+    <div><h2>Unrealised gain / loss{% if stats.matched < stats.total %} · Partial{% endif %}</h2>
+      <strong class="{{ 'loss' if stats.gain and stats.gain < 0 else 'gain' if stats.gain else '' }}">{{ money(stats.gain, True) }}</strong>
+      <small>{% if stats.change is not none %}{{ percent(stats.change, True) }} on matched cost{% elif stats.cost == 0 %}Return unavailable · Zero cost{% else %}Return unavailable{% endif %}</small></div>
+  </section>
+  {% if not stats.value %}<aside>Weights unavailable · {{ 'Zero covered value' if stats.value == 0 else 'No priced rows' }}</aside>{% endif %}
+  {% if 'drivers' in enabled %}
+  <div class="insights">
+    <section>
+      <h2>What drives your result?</h2>
+      {% if review['items'] %}
+      {% if review.top %}
+      <p class="lead"><b>{{ review.top.name }}</b> accounts for <b>{{ percent(review.dependence) }}</b> of gross gains.</p>
+      {% if review['items']|length > 1 %}
+      <p>Without that instrument, the remaining holdings {% if review.remainder < 0 %}show a combined loss of <b>{{ money(-review.remainder) }}</b>{% elif review.remainder > 0 %}show a combined gain of <b>{{ money(review.remainder) }}</b>{% else %}break even{% endif %}.</p>
+      {% endif %}
+      {% else %}<p class="lead">No matched instrument is above cost.</p>{% endif %}
+      {% if review.gain_share is not none %}
+      <div class="split" aria-hidden="true"><i style="width:{{ percent(review.gain_share) }}"></i></div>
+      {% endif %}
+      <div class="line"><span>Gross gains</span><b class="up">{{ money(review.gross, True) }}</b></div>
+      <div class="line"><span>Gross losses</span><b class="down">{{ money(review.drag, True) }}</b></div>
+      {% for title, item in [('Largest gain',review.top),('Largest loss',review.bottom)] %}
+      {% if item %}<div class="pair"><span>{{ title }} · {{ item.name }}</span><b>{{ money(item.gain, True) }}</b></div>{% endif %}
+      {% endfor %}
+      {% else %}<p>No comparable cost and price pairs.</p>{% endif %}
+    </section>
+    <section>
+      <h2>How broad are the gains?</h2>
+      {% if review['items'] %}
+      <p class="lead"><b>{{ review.groups[0][1] }} of {{ review['items']|length }}</b> above cost</p>
+      {% for name, count, amount in review.groups %}
+      <div class="pair"><span>{{ name }} · {{ count }}</span><b>{{ money(amount) }}</b></div>
+      {% endfor %}
+      <p>Amounts are current values. Folios are combined before counting. {{ stats.matched }} of {{ stats.total }} rows matched.</p>
+      <a class="jump" href="/holdings{{ suffix }}">{{ 'See each holding’s contribution' if 'impact' in enabled else 'View position details' }} →</a>
+      {% else %}<p>Reliable costs and prices are required.</p>{% endif %}
+    </section>
+  </div>
+  {% endif %}
+  {% endif %}
+  {% if 'movement' in enabled and checked %}
+  <section class="block">
+    <h2>What changed{% if previous %} since {{ previous }}{% endif %}?</h2>
+    {% if not previous %}<p>Your first observation is saved. Sync on another IST day to compare prices and quantities.</p>
+    {% elif movement is none %}<p>Comparison unavailable because at least one snapshot has missing prices.</p>
+    {% else %}
+    <div class="bridge">
+    {% for label, value in [('Balance change',movement.total),('Price effect',movement.prices),('Quantity effect',movement.quantities)] %}
+      <div><p>{{ label }}</p><b>{{ money(value, True) }}</b></div>
+    {% endfor %}
+    </div>
+    <p>Previous units are repriced first. Changes in units use the latest price, with removals at the previous value. Deposits, withdrawals and corporate actions can affect these balances.</p>
+    {% if movement.changes %}<details class="neutral"><summary>{{ movement.changes|length }} instruments changed · largest balance moves first</summary>
+    {% for name, state, delta in movement.changes %}<div class="pair"><span>{{ name }} · {{ state }}</span><b>{{ money(delta, True) }}</b></div>{% endfor %}
+    </details>{% endif %}
+    {% endif %}
+  </section>
+  {% endif %}
+  {% if 'balances' in enabled %}
+  <section class="block">
+    <h2>Balance history</h2>
+    <p>Latest observation per saved IST day. Transfers affect balances. Incomplete totals appear as gaps.</p>
+    {% if hidden %}<p>Show amounts to see this chart.</p>
+    {% elif series|length < 2 %}<p>Two saved days are needed for a chart.</p>
+    {% else %}
+    <div class="plot"><canvas id="history" data-series="{{ series|tojson|forceescape }}" aria-label="Holdings value and open cost by saved date"></canvas></div>
+    <details class="neutral"><summary>Daily values and costs</summary>
+    {% for day, value, cost in series %}<div class="pair"><span>{{ day }}</span><b>Value {{ money(value) }} · Cost {{ money(cost) }}</b></div>{% endfor %}
+    </details>
+    {% endif %}
+  </section>
+  {% endif %}
+  {% if 'mix' in enabled and stats.total %}
+  <div class="panels">
+    <section>
+      <h2>Allocation</h2><p>Share of priced holdings</p>
+      <div class="ring" aria-hidden="true" {% if stats.value %}style="--listed: {{ percent(stats.allocation[0].weight or 0) }}"{% endif %}>
+        <div><b>{{ stats.instruments }}</b>priced<br>instrument{{ 's' if stats.instruments != 1 }}</div>
+      </div>
+      {% for item in stats.allocation %}
+        <div class="allocation"><span>{{ item.name }}</span><b>{{ money(item.value) }}</b><span>{{ percent(item.weight) }}</span></div>
+      {% endfor %}
+    </section>
+    <section>
+      <h2>Where is value concentrated?</h2>
+      {% if stats.value %}<p class="lead"><b>{{ stats.ranking[0].name }}</b> represents <b>{{ percent(stats.ranking[0].weight) }}</b> of priced holdings.{% if stats.instruments > 5 %} The largest five account for <b>{{ percent(review.concentration) }}</b>.{% endif %}</p>{% endif %}
+      {% for item in stats.ranking %}
+        <div class="row"><span>{{ item.name }}</span><b>{{ money(item.value) }}</b><span>{{ percent(item.weight) }}</span>
+          {% if item.weight is not none %}<div class="bar" aria-hidden="true"><div style="width:{{ percent(item.weight) }}"></div></div>{% endif %}
+        </div>
+      {% else %}<p>No prices available to rank holdings.</p>{% endfor %}
+    </section>
+  </div>
+  {% endif %}
+{% endblock %}
