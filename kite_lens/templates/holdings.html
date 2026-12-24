@@ -13,8 +13,8 @@
 {% if stats.total %}
 {% if 'close' in enabled %}
 <section class="close-card">
-  <h2>Listed change from previous close · {{ money(review.close_total, True) }}</h2>
-  <p>{{ review.covered }} of {{ review.listed }} listed rows covered. Uses current units and excludes funds. Actual trading results can differ.</p>
+  <div class="line"><h2>Listed change since previous close</h2><b class="{{ 'up' if review.close_total and review.close_total > 0 else 'down' if review.close_total else '' }}">{{ money(review.close_total, True) }}</b></div>
+  <p>{{ review.covered }} of {{ review.listed }} listed rows at current quantities. Excludes funds. Actual trading results can differ.</p>
 </section>
 {% endif %}
 {% set show_impact = 'impact' in enabled and impact_rows %}
@@ -30,14 +30,14 @@
 <section class="positions" id="{{ 'impact' if impact else 'positions' }}" {% if show_impact and not impact %}hidden{% endif %}>
   {% if impact %}
   <div class="guide">
-    <h2>Which investments moved your return?</h2>
     {% if stats.cost %}
-    <p>Open return is <b>{{ percent(stats.change, True) }}</b>. {% if review['items'][0].gain %}<b>{{ review['items'][0].name }}</b> has the largest impact at <b>{{ points(review['items'][0].impact) }}</b>.{% endif %}</p>
+    <p>{% if review['items'][0].gain %}<b>{{ review['items'][0].name }}</b> had the largest impact ({{ points(review['items'][0].impact) }}). {% endif %}Open return across matched holdings is <b>{{ percent(stats.change, True) }}</b>.</p>
     {% else %}<p>Impact is unavailable because the total matched cost is zero.</p>{% endif %}
+    <details class="neutral"><summary>How impact and weight shift work</summary>
     {% if review.shifted %}
     <p><b>{{ review.shifted.name }}</b> shows the largest weight shift, from {{ percent(review.shifted.cost / stats.cost) }} of cost to {{ percent(review.shifted.weight) }} of value.</p>
     {% endif %}
-    <p>Impact divides each gain or loss by total matched cost. Both measures use {{ stats.matched }} of {{ stats.total }} rows with reliable prices and costs. Folios are combined. pp means percentage points.</p>
+    <p>Impact is gain or loss divided by total matched cost. Weight shift compares the share of value with the share of cost. Both measures use {{ stats.matched }} of {{ stats.total }} rows with reliable prices and costs. Folios are combined. pp means percentage points.</p></details>
   </div>
   {% endif %}
   <div class="tools">
@@ -57,9 +57,9 @@
   </div>
   <div class="explanation">
     <strong role="status" class="count">{{ items|length }} of {{ items|length }} rows</strong>
-    <p>{{ "Sorted by absolute gain or loss initially. Select a name to see the calculation." if impact else "Weights use the full priced portfolio. Select a name for details." }}</p>
+    <p class="sort-status"></p>
   </div>
-  <table aria-label="Open holdings and unrealised changes">
+  <table aria-label="{{ 'Portfolio impact' if impact else 'Position details' }}">
     <thead><tr>{% for label in columns %}
       <th scope="col"><button type="button">{{ label }}<span aria-hidden="true"></span></button></th>
     {% endfor %}</tr></thead>
@@ -77,9 +77,9 @@
         <td data-label="Impact" class="{{ 'positive' if row.gain > 0 else 'negative' if row.gain < 0 else '' }}"><strong>{{ points(row.impact) }}</strong></td>
       </tr>
       <tr class="detail" id="impact-{{ loop.index }}" hidden><td colspan="6">
-        <dl><div><dt>Combined cost</dt><dd>{{ money(row.cost) }}</dd></div>
+        <dl><div><dt>Open cost</dt><dd>{{ money(row.cost) }}</dd></div>
         <div><dt>Current value</dt><dd>{{ money(row.value) }}</dd></div>
-        <div><dt>Contribution to open return</dt><dd>{{ money(row.gain, True) }} / {{ money(stats.cost) }} = {{ points(row.impact) }}</dd></div></dl>
+        <div><dt>Contribution to open return</dt><dd>{% if not hidden and stats.cost %}{{ money(row.gain, True) }} / {{ money(stats.cost) }} = {% endif %}{{ points(row.impact) }}</dd></div></dl>
         {% if not row.cost %}<p>Individual return unavailable because cost is zero.</p>{% endif %}
         {{ prices(row) }}
       </td></tr>

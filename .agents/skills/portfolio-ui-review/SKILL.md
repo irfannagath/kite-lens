@@ -16,4 +16,6 @@ Use synthetic data. Check the affected page at phone and desktop widths in light
 
 Check preset changes, preview, save, reset and persistence across launches. Verify both Holdings views and confirm the daily chart cache is shared between them. Use only temporary storage for the history deletion confirmation.
 
+With Chrome and Playwright installed, run `python -m tests.smoke_ui` for a synthetic browser check. Inspect the layout visually as well. Verify that searches carry across Holdings views and that resetting settings only takes effect after saving.
+
 Report concrete issues by page and state. If only source review was possible, identify the visual checks still outstanding.

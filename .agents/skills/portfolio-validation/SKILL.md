@@ -15,6 +15,8 @@ Choose relevant variations for the change.
 - Remove a price, set cost to zero or flag a discrepancy. Check coverage, matched rows and undefined ratios. Distinguish missing data from a genuine zero.
 - Save observations on either side of IST midnight and repeat one day. Check day grouping and gaps. For candles, test fewer than two usable closes.
 
+Check that a matching fund with zero units leaves the listed holding intact. With a positive fund quantity, count the fund only and verify the duplicate warning.
+
 For Review, net folios before classifying winners and losers. Check that impact in percentage points sums to the open return before display rounding. Keep the matched denominator fixed across filters. Compare two fully priced saved days and reconcile price and quantity effects to the change in balance, including additions and removals. Suppress this comparison if either day lacks prices.
 
 For Deep dive, verify the listed subtotal excludes funds. Exercise the instrument cache across accounts and IST dates. Test maximum drawdown against a peak that occurred before its trough.

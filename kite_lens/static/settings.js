@@ -1,7 +1,21 @@
 "use strict";
 const form = document.querySelector("#preferences");
 const options = Array.from(form.querySelectorAll('[name="section"]'));
+const initial = new URLSearchParams(new FormData(form)).toString();
+const saved = document.querySelector(".notice");
+function dirty() {
+  return initial !== new URLSearchParams(new FormData(form)).toString();
+}
+function preventLoss(event) {
+  event.preventDefault();
+  event.returnValue = true;
+}
 function preview() {
+  const unsaved = dirty();
+  document.querySelector("#dirty").textContent = unsaved ? "Unsaved changes" : "";
+  if (saved && unsaved) saved.hidden = true;
+  if (unsaved) window.addEventListener("beforeunload", preventLoss);
+  else window.removeEventListener("beforeunload", preventLoss);
   const box = document.querySelector("#preview");
   box.replaceChildren();
   for (const group of ["Overview", "Holdings"]) {
@@ -20,6 +34,15 @@ function preview() {
     box.append(list);
   }
 }
+form.addEventListener("submit", () => window.removeEventListener("beforeunload", preventLoss));
+document.querySelector("#reset").addEventListener("click", () => {
+  form.elements.preset.value = "review";
+  form.elements.theme.value = "system";
+  form.querySelector("[name=hidden]").checked = false;
+  form.elements.sync.checked = true;
+  document.documentElement.dataset.theme = "system";
+  form.querySelector("[value=review]").dispatchEvent(new Event("change", {bubbles: true}));
+});
 form.addEventListener("change", event => {
   if (event.target.name === "preset") {
     for (const item of options) {

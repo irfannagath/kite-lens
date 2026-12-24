@@ -125,6 +125,34 @@ def test_short_history_is_not_cached(session):
     assert len(session.prices(17)) == 4
 
 
+def test_clear_and_failed_refresh_have_distinct_empty_state(session):
+    async def check():
+        url = "http://127.0.0.1:49152"
+        app = create_app(url, session)
+        session.clear()
+        session.kite.holdings.side_effect = KiteError("Kite request failed.")
+        session.refresh()
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=url) as client:
+            page = (await client.get("/")).text
+            assert "No open holdings" not in page and "Stale balances" not in page
+            assert "No saved snapshot" in page and "Kite request failed." in page
+    asyncio.run(check())
+
+
+def test_disabled_prices_do_not_reload_after_unrelated_sync_failure(session):
+    async def check():
+        url = "http://127.0.0.1:49152"
+        app = create_app(url, session)
+        session.error = "Kite timed out."
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=url) as client:
+            page = (await client.get("/holdings")).text
+            token = re.search('name="csrf" value="(.*?)"', page)[1]
+            response = await client.post("/prices/17", data={"csrf": token}, headers={"Origin": url})
+            assert response.json()["reload"] is False
+            session.kite.candles.assert_not_called()
+    asyncio.run(check())
+
+
 def test_settings_privacy_and_clear(session):
     async def check():
         url = "http://127.0.0.1:49152"

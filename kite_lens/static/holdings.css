@@ -1,16 +1,16 @@
 [hidden] { display: none !important }
-.positions { padding: 0; border-radius: 18px }
+.positions { padding: 0; border-radius: 12px }
 .tools,.filters,.search,.explanation,.compact-sort { display: flex; align-items: center; gap: 12px }
 .tools,.explanation { justify-content: space-between; flex-wrap: wrap; padding: 22px 24px 0 }
 .search { position: relative; width: min(360px,100%) }
 .search svg { position: absolute; left: 14px; width: 18px; fill: none; stroke: var(--muted); stroke-width: 2 }
 input,select { background: var(--paper); color: var(--text); border: 1px solid var(--border);
-  border-radius: 10px; padding: 11px; font: inherit; min-width: 0 }
+  border-radius: 7px; padding: 9px; font: inherit; min-width: 0 }
 input { width: 100%; padding-left: 42px }
 input::placeholder { color: var(--muted) }
-.filters { gap: 2px; background: var(--track); border-radius: 12px; padding: 4px }
-.positions button { background: transparent; color: var(--muted); padding: 10px 14px }
-.filters button[aria-pressed="true"] { background: var(--paper); color: var(--accent); box-shadow: 0 1px 4px #0001 }
+.filters { gap: 2px; background: var(--track); border-radius: 9px; padding: 4px }
+.positions button { background: transparent; color: var(--muted); padding: 8px 14px }
+.filters button[aria-pressed="true"] { background: var(--paper); color: var(--accent); box-shadow: 0 1px 3px #14263819 }
 .positions button:hover { color: var(--accent); filter: none }
 .compact-sort { display: none }
 .explanation { padding: 16px 24px; gap: 5px }
@@ -23,18 +23,20 @@ thead button { justify-content: flex-end; width: 100%; white-space: nowrap }
 thead th:first-child button { justify-content: flex-start; padding-left: 24px }
 thead th:last-child button { padding-right: 22px }
 thead span::before { content: "↕"; font-weight: 400 }
-thead [aria-sort] button { color: var(--accent) }
+thead .absolute span::before { content: "↓" }
+thead .absolute button,thead [aria-sort] button { color: var(--accent) }
 [aria-sort="descending"] span::before { content: "↓" }
 [aria-sort="ascending"] span::before { content: "↑" }
 tbody th { width: 26%; text-align: left }
-tbody td { padding: 16px 9px; white-space: nowrap }
+tbody td { padding: 16px 9px; white-space: normal; overflow-wrap: anywhere }
 tbody td:last-child { padding-right: 22px }
 tbody + tbody tr:first-child > * { border-top: 1px solid var(--border) }
-tbody tr:first-child:hover { background: var(--bg) }
+tbody tr:first-child { cursor: pointer }
+tbody:has(.expand[aria-expanded=true]) tr:first-child,tbody tr:first-child:hover { background: var(--bg) }
 .positive { color: var(--accent) }
-.negative { color: light-dark(#b12d26,#ffa899) }
+.negative { color: var(--negative) }
 .positions .expand { display: grid; grid-template-columns: 12px minmax(0,1fr); gap: 4px 10px;
-  width: 100%; color: var(--text); text-align: left; padding: 15px 12px 15px 22px; line-height: 1.4 }
+  width: 100%; color: var(--text); text-align: left; padding: 12px 12px 12px 22px; line-height: 1.4 }
 .expand::before { content: ""; width: 6px; height: 6px; transform: rotate(45deg);
   border: solid var(--accent); border-width: 2px 2px 0 0; margin-top: 5px; align-self: start }
 .expand[aria-expanded="true"]::before { transform: rotate(135deg) }
@@ -46,7 +48,8 @@ dd { margin: 3px 0 0; font-weight: 600 }
 .detail p { margin-top: 10px }
 .no-match { text-align: center; padding: 32px }
 .no-match button { margin: 8px auto 0; color: var(--accent); background: var(--track) }
-@media (max-width: 1100px) {
+@media (max-width: 1050px) {
+  .sort-status { display: none }
   .compact-sort { display: flex; justify-content: space-between; width: 100%; font-size: 14px }
   .compact-sort button { padding-inline: 4px }
   .compact-sort select { padding: 8px; margin-left: 4px }
@@ -58,7 +61,7 @@ dd { margin: 3px 0 0; font-weight: 600 }
   tbody + tbody tr:first-child > * { border-top: 0 }
   tbody tr:first-child { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); padding: 0 16px 16px; gap: 14px }
   tbody th { grid-column: 1 / -1 }
-  .positions .expand { padding: 16px 0 0; font-size: 16px }
+  .positions .expand { padding: 16px 0 0; font-size: 15px }
   tbody td,tbody td:last-child { text-align: left; padding: 0; white-space: normal }
   tbody td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 12px; margin-bottom: 3px }
   .detail td:last-child { padding: 16px }
@@ -66,7 +69,11 @@ dd { margin: 3px 0 0; font-weight: 600 }
 @media (max-width: 740px) {
   .search,.filters { width: 100% }
   .filters button { justify-content: center; flex: 1 0 auto; padding: 11px 4px; font-size: 13px }
-  tbody tr:first-child { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  tbody tr:first-child { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px 16px }
+  tbody td:last-child { grid-column: 1/-1; border-top: 1px solid var(--border); padding-top: 10px;
+    display: flex; justify-content: space-between; gap: 5px }
+  .detail td:last-child { display: block }
+  .compact-sort select { font-size: 13px; padding: 8px 4px }
   .compact-sort { gap: 3px; flex-wrap: wrap }
   .compact-sort button { font-size: 13px }
   .detail dl { gap: 14px 24px }

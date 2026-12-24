@@ -2,8 +2,14 @@
 
 const panels = document.querySelectorAll(".positions");
 const switches = document.querySelectorAll("[data-view]");
+const filtersByPanel = new Map();
 switches.forEach(button => button.addEventListener("click", () => {
-  panels.forEach(panel => { panel.hidden = panel.id !== button.dataset.view; });
+  const active = document.querySelector(".positions:not([hidden])");
+  const selection = filtersByPanel.get(active).read();
+  panels.forEach(panel => {
+    panel.hidden = panel.id !== button.dataset.view;
+    if (!panel.hidden) filtersByPanel.get(panel).apply(selection);
+  });
   switches.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
 }));
 for (const panel of panels) {
@@ -18,6 +24,9 @@ for (const panel of panels) {
   const rows = Array.from(table.tBodies, (body, order) => {
     const button = body.querySelector(".expand");
     const details = body.querySelector(".detail");
+    body.rows[0].addEventListener("click", event => {
+      if (!event.target.closest("button") && !window.getSelection().toString()) button.click();
+    });
     button.addEventListener("click", () => {
       details.hidden = !details.hidden;
       if (!details.hidden) details.dispatchEvent(new Event("expanded", {bubbles: true}));
@@ -44,19 +53,35 @@ for (const panel of panels) {
     for (const button of filters) {
       button.setAttribute("aria-pressed", String(button.dataset.kind === kind));
     }
-    count.textContent = visible + " of " + rows.length + (rows.length === 1 ? " row" : " rows");
+    const noun = panel.id === "impact" ? "instrument" : "position";
+    count.textContent = (visible === rows.length ? "" : visible + " of ") +
+      rows.length + " " + noun + (rows.length === 1 ? "" : "s");
     empty.hidden = visible !== 0;
   }
+
+  filtersByPanel.set(panel, {
+    read: () => ({query: search.value, kind}),
+    apply(selection) {
+      search.value = selection.query;
+      kind = selection.kind;
+      filter();
+    }
+  });
 
   function sort(index, asc) {
     column = index;
     ascending = asc;
     select.value = String(column);
-    direction.textContent = ascending ? "Ascending ↑" : "Descending ↓";
+    direction.textContent = ascending ? "Asc ↑" : "Desc ↓";
+    direction.setAttribute("aria-label", ascending ? "Sort descending" : "Sort ascending");
+    panel.querySelector(".sort-status").textContent =
+      select.selectedOptions[0].textContent + (ascending ? " · Ascending" : " · Descending");
     columns.forEach((header, i) => {
       if (i === column) header.setAttribute("aria-sort", ascending ? "ascending" : "descending");
       else header.removeAttribute("aria-sort");
     });
+    columns[4].classList.toggle("absolute", index === -1);
+    if (index === -1) columns[4].setAttribute("aria-sort", "other");
     rows.sort((a, b) => {
       if (column === -1) return (ascending ? -1 : 1) * (a.order - b.order);
       const x = a.ranks[column], y = b.ranks[column];
@@ -82,7 +107,7 @@ for (const panel of panels) {
   select.addEventListener("change", () => sort(Number(select.value), select.value === "0"));
   direction.addEventListener("click", () => sort(column, !ascending));
   if (panel.id === "impact") {
-    select.add(new Option("Absolute gain / loss", "-1"));
+    select.add(new Option("Absolute P&L", "-1"));
     sort(-1, false);
   } else sort(column, ascending);
   filter();

@@ -7,6 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <link rel="stylesheet" href="/static/overview.css">
 <link rel="stylesheet" href="/static/review.css">
+<script src="/static/app.js" defer></script>
 {% if (page == 'overview' and 'balances' in enabled) or (page == 'holdings' and 'prices' in enabled) %}
 {% if not hidden %}<script src="/static/chart.umd.js" defer></script>{% endif %}
 <script src="/static/charts.js" defer></script>
@@ -14,6 +15,7 @@
 {% block assets %}{% endblock %}
 </head>
 <body>
+<a class="skip" href="#content">Skip to content</a>
 <header><div class="wrap line">
   <div class="brand"><svg width="31" height="34" viewBox="0 0 32 36" aria-hidden="true"><path fill="currentColor" d="M1 13 29 1 18 33 13 17Z"/><path fill="#8ad8af" d="M1 13 29 1 13 17Z"/><path fill="currentColor" d="M10 20 1 33 12 25Z"/></svg>Kite Lens</div>
   {% set suffix = '?hidden=1' if hidden else '' %}
@@ -29,26 +31,33 @@
       <input type="hidden" name="hide" value="{{ 'no' if hidden else 'yes' }}">
       <button class="subtle">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>{% if hidden %}<path d="M3 3L21 21"/>{% endif %}</svg>
-      {{ "Show" if hidden else "Hide" }} amounts</button></form>
+      <span>{{ "Show" if hidden else "Hide" }} amounts</span></button></form>
     <form action="{{ request.url.path if page != 'overview' else '' }}/refresh{{ suffix }}" method="post">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 -1 7M20 4v6h-6"/></svg>Refresh</button>
     </form>
   </div>
 </div></header>
-<main class="wrap">
-  <div class="line heading"><h1>{{ page|capitalize }}</h1><span>{{ 'Last successful sync · ' ~ checked if checked else 'No saved snapshot' }}</span></div>
+<main class="wrap" id="content">
+  <div class="line heading"><h1>{{ page|capitalize }}</h1>
+    <span class="freshness {{ 'old' if paused or error or not checked else '' }}">{{ 'Last successful sync · ' ~ checked if checked else 'No saved snapshot' }}</span>
+  </div>
   {% if paused %}<aside>Sync on launch is off. Use Refresh to fetch current holdings.</aside>{% endif %}
-  {% if error %}<aside role="alert"><strong>Stale balances · Sync failed.</strong> {{ error }}</aside>{% endif %}
-  {% if warnings|length == 1 %}
-  <aside>{{ warnings[0] }}</aside>
-  {% elif warnings %}
-  <details><summary>Data notes ({{ warnings|length }}) · {{ warnings[0] }}</summary>
-    {% if warnings|length > 1 %}<ul>{% for note in warnings[1:] %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}
-  </details>
+  {% if error %}<aside role="alert"><strong>{% if checked %}Stale balances · {% endif %}Sync failed.</strong> {{ error }}</aside>{% endif %}
+  {% if notes %}
+  <aside class="data-notes" aria-label="Data notes">
+    {% for reason, names in notes.items() %}
+    <details><summary>{{ reason }} <span>({{ names|length }})</span></summary>
+      <ul>{% for name in names %}<li>{{ name }}</li>{% endfor %}</ul>
+    </details>
+    {% endfor %}
+  </aside>
   {% endif %}
   {% if page != 'settings' and not stats.total %}
-    <section class="empty"><h2>No open holdings</h2><p>There are no eligible positions in this snapshot.</p></section>
+    <section class="empty">
+      {% if checked %}<h2>No open holdings</h2><p>No eligible positions were found at the last sync.</p>
+      {% else %}<h2>Start a new snapshot</h2><p>Select Refresh to load holdings from your verified Kite account.</p>{% endif %}
+    </section>
   {% endif %}
   {% block content %}{% endblock %}
   <footer>Kite CLI · Read-only · Saved on this device</footer>

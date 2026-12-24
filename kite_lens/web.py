@@ -1,7 +1,7 @@
+from dataclasses import replace
 from decimal import Decimal, ROUND_HALF_UP, localcontext
 from pathlib import Path
 import secrets
-from dataclasses import replace
 from urllib.parse import parse_qs
 
 from fastapi import FastAPI, Request
@@ -11,15 +11,13 @@ from fastapi.templating import Jinja2Templates
 
 from .analytics import holdings, overview
 from .normalise import Portfolio
-from .cli import KiteError
+from .cli import AccountChanged, KiteError, SessionRequired
 from .preferences import Preferences, SECTIONS, REVIEW
 from .review import analyse, balances, movement, price_metrics
 
 ROOT = Path(__file__).parent
 templates = Jinja2Templates(directory=ROOT / "templates")
 COLUMNS = ("Name", "Units", "Avg. cost", "Price / NAV", "Value", "Weight", "Gain / loss", "Return")
-
-
 IMPACT_COLUMNS = ("Name", "Weight", "Weight shift", "Return", "Gain / loss", "Impact")
 
 
@@ -72,6 +70,15 @@ def percent(ratio, signed=False):
 
 def points(ratio):
     return percent(ratio, True).replace("%", " pp")
+
+
+def group_notes(warnings):
+    """Group repeated notes, including those from earlier saved snapshots."""
+    groups = {}
+    for warning in warnings:
+        name, _, reason = warning.rpartition(" · ")
+        groups.setdefault(reason, []).append(name)
+    return groups
 
 
 def create_app(url, session):
@@ -137,7 +144,7 @@ def create_app(url, session):
         try:
             series = session.prices(instrument)
         except KiteError as exc:
-            return {"error": str(exc), "reload": session.account_changed or bool(session.error)}
+            return {"error": str(exc), "reload": isinstance(exc, (SessionRequired, AccountChanged))}
         change, decline = price_metrics(series)
         masked = hidden or store.preferences(account).hidden
         return {"change": percent(change, True), "decline": percent(decline, True),
@@ -175,7 +182,7 @@ def create_app(url, session):
         previous = history[-2] if compare and len(history) > 1 else None
         series = balances(history) if chart else []
         return templates.TemplateResponse(request=request, name=f"{page}.html", context={
-            "stats": stats, "warnings": portfolio.warnings, "page": page,
+            "stats": stats, "notes": group_notes(portfolio.warnings), "page": page,
             "rows": ranked_rows(rows), "review": review,
             "impact_rows": ranked_rows(review["items"], True) if rows else [],
             "impact_columns": IMPACT_COLUMNS, "columns": COLUMNS, "units": units,

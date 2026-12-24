@@ -63,7 +63,8 @@ def daily_closes(candles, end, zone):
 def normalise(data: Holdings) -> Portfolio:
     positions = []
     warnings = []
-    fund_ids = {r["tradingsymbol"].strip().upper() for r in data.funds}
+    active_funds = [row for row in data.funds if number(row["quantity"])]
+    fund_ids = {r["tradingsymbol"].strip().upper() for r in active_funds}
     for row in data.listed:
         symbol = row["tradingsymbol"].strip()
         isin = row["isin"].strip().upper()
@@ -93,13 +94,11 @@ def normalise(data: Holdings) -> Portfolio:
         positions.append(Position(isin, symbol, "Listed", units, average,
                                   number(row.get("last_price")), None,
                                   exchange.strip() if isinstance(exchange, str) else None,
-                                  token if type(token) is int and token > 0 else None,
+                                  token if type(token) is int and 0 < token < 2**63 else None,
                                   number(row.get("close_price")) or None))
 
-    for row in data.funds:
-        units = number(row["quantity"])
-        if not units:
-            continue
+    for row in active_funds:
+        units = Decimal(row["quantity"])
         name = row["fund"].strip()
         stamp = nav_date(row.get("last_price_date"))
         if stamp is None:

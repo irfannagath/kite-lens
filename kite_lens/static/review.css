@@ -1,72 +1,48 @@
-:root[data-theme="light"] { color-scheme: light }
-:root[data-theme="dark"] {
-  color-scheme: dark; --bg: #0f1919; --paper: #182626; --text: #eff6f3; --muted: #b1c5c1;
-  --border: #344846; --accent: #67d6b1; --track: #31403d; --alert: #403423; --ink: #ffdc9b;
-}
-:root { --negative: light-dark(#ab3932,#ffa899) }
-.subtle,.switch button { background: transparent; color: var(--text) }
-.subtle:hover,.switch button:hover { background: var(--track) }
-.insights,.settings-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px }
-.insights,.block,.close-card { margin-top: 20px }
-.close-card { margin-bottom: 18px }
-.insights section,.settings-grid > * { min-width: 0 }
-.insights section,.side section,#preferences section,.block,.guide { display: flex; flex-direction: column; gap: 12px }
-.lead { color: var(--text); font-size: 18px; line-height: 1.4; margin: 6px 0 }
-.up,.jump,.notice { color: var(--accent) }
-.jump { margin-top: auto; padding: 12px 0 0 }
-.down { color: var(--negative) }
-.split { border-radius: 8px; background: var(--negative); height: 10px; overflow: hidden; margin: 5px 0 }
-.split i { display: block; height: 100%; background: var(--accent) }
-.pair { display: flex; align-items: baseline; justify-content: space-between; gap: 14px;
-  padding: 12px 0 0; border-top: 1px solid var(--border); font-size: 14px }
-.pair b { text-align: right; flex-shrink: 0; max-width: 60% }
-.bridge { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px }
-.bridge div { background: var(--bg); padding: 15px 18px; border-radius: 12px }
-.bridge b { font-size: 21px; letter-spacing: -.04em }
-details.neutral { margin: 0; background: var(--track); color: var(--text) }
-.neutral[open] summary { margin-bottom: 12px }
-.neutral .pair { padding: 10px 0 }
-.plot { height: 270px; width: 100%; min-width: 0; position: relative }
+.close-card { margin: 0 0 16px; gap: 5px; padding-block: 14px }
+.close-card b { font-size: 18px }
+#dirty { color: var(--muted); font-size: 13px }
+#dirty:empty { display: none }
+.switch { display: flex; gap: 20px; border-bottom: 1px solid var(--border); margin-bottom: 16px }
+.switch button { border-radius: 0; background: transparent; color: var(--muted); border-bottom: 2px solid transparent; padding: 10px 2px }
+.switch button:hover,.switch [aria-pressed=true] { color: var(--accent) }
+.switch [aria-pressed=true] { border-color: currentColor }
+.guide { display: grid; gap: 6px; padding: 18px 22px 0 }
+.guide p { color: var(--text); font-size: 14px }
+.guide summary { padding: 3px 0 }
+.guide details p { font-size: 13px; color: var(--muted) }
 .instrument { max-width: min(950px,78vw); margin-top: 18px }
 .instrument .plot { margin: 14px 0 }
-.switch { display: flex; width: fit-content; padding: 4px; gap: 4px; background: var(--track);
-  border-radius: 12px; margin: 0 0 16px }
-.switch [aria-pressed=true] { background: var(--paper); color: var(--accent); box-shadow: 0 1px 4px #0001 }
-.guide { padding: 22px 24px 0; gap: 5px }
-.settings-grid { grid-template-columns: 1.55fr 1fr; align-items: start }
-.settings-grid section,.notice { margin-bottom: 18px }
+.notice { color: var(--accent); background: var(--tint) }
+.settings-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 20px; align-items: start }
+.settings-grid > * { min-width: 0 }
+.settings-grid section { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px }
 .settings-grid label,.presets { display: flex; align-items: center; gap: 10px }
-.settings-grid label { min-height: 40px; cursor: pointer }
-.settings-grid input { width: 18px; height: 18px; flex: none; accent-color: var(--accent); margin: 0 }
-.presets label { display: grid; grid-template-columns: auto 1fr; flex: 1; padding: 16px;
-  border: 1px solid var(--border); border-radius: 12px; align-self: stretch }
-.presets label:has(:checked) { border-color: var(--accent); background: var(--track) }
+.settings-grid label { min-height: 36px; cursor: pointer }
+.settings-grid input { width: 17px; height: 17px; flex: none; accent-color: var(--accent); margin: 0 }
+.presets { margin: 6px 0 }
+.presets label { display: grid; grid-template-columns: auto 1fr; flex: 1; padding: 14px; gap: 5px 9px;
+  border: 1px solid var(--border); border-radius: 9px; align-self: stretch }
+.presets label:has(:checked) { border-color: var(--accent); background: var(--tint) }
 .presets span { grid-column: 1 / -1; font-size: 13px; color: var(--muted) }
-.settings-grid fieldset { padding: 0; border: none; min-width: 0; margin: 10px 0 0 }
-legend,h3 { font-size: 16px; font-weight: 650; padding: 0; margin: 0 0 6px }
-.settings-grid select { padding: 9px; border-radius: 8px; background: var(--paper); color: var(--text);
+.settings-grid fieldset { padding: 0; border: none; min-width: 0; margin: 8px 0 0 }
+legend { font-weight: 650; padding: 0 0 6px; width: 100%; border-bottom: 1px solid var(--border); margin-bottom: 5px }
+.settings-grid select { padding: 8px 12px; border-radius: 6px; background: var(--paper); color: var(--text);
   border: 1px solid var(--border); font: inherit }
-#preview ul { margin: 0 0 12px; padding-left: 20px; color: var(--muted); font-size: 14px }
-#preview li { margin: 6px 0 }
+#preview ul { margin: 6px 0 12px; padding-left: 20px; color: var(--muted); font-size: 13px }
+#preview li { margin: 5px 0 }
 #preview li::marker { color: var(--accent) }
-.side details { margin: 0 }
+.save-actions { padding: 10px 14px; position: sticky; bottom: 8px; z-index: 1; box-shadow: 0 3px 12px #1232 }
+.side details { color: var(--negative) }
+.side details summary { padding: 7px 0 }
 .side details button { background: var(--negative); color: var(--paper) }
-.side details label { margin: 10px 0 }
-.save-actions { background: var(--paper); border: 1px solid var(--border); border-radius: 14px;
-  padding: 12px; position: sticky; bottom: 8px; z-index: 1 }
+.side details label { margin: 8px 0; color: var(--text) }
 @media (max-width: 800px) {
-  .insights,.settings-grid { grid-template-columns: 1fr; gap: 14px }
-  .bridge { grid-template-columns: 1fr; gap: 6px }
-  .bridge div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px }
-  .bridge b { font-size: 17px }
-  .guide { padding: 18px 16px 0 }
-  .actions { gap: 0 }
+  .settings-grid { grid-template-columns: 1fr; gap: 14px }
+  .guide { padding: 16px 16px 0 }
 }
 @media (max-width: 480px) {
+  #dirty { order: -1; width: 100% }
   .presets { flex-direction: column }
-  nav a { padding-inline: 4px }
-  .switch button { font-size: 12px }
-  .pair { flex-wrap: wrap; gap: 4px 10px }
-  .pair b { max-width: 100% }
   .save-actions { gap: 4px; padding: 8px }
+  .save-actions button { padding-inline: 8px; font-size: 13px }
 }

@@ -7,10 +7,10 @@
   <form action="/settings" method="post" id="preferences">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <section>
-      <h2>Choose your layout</h2>
-      <p>Start with a preset, then choose sections. Switching presets resets section choices.</p>
+      <h2>Portfolio layout</h2>
+      <p>Choose a starting point and customise the sections below. Switching layouts resets these selections.</p>
       <div class="presets">
-        {% for key, title, description in [('review','Review','Drivers, exposure and changes'),('deep','Deep dive','All sections, including price history')] %}
+        {% for key, title, description in [('review','Review','Gains, allocation and changes'),('deep','Deep dive','All sections, including price history')] %}
         <label><input type="radio" name="preset" value="{{ key }}" {% if prefs.preset == key %}checked{% endif %}>
         <b>{{ title }}</b><span>{{ description }}</span></label>
         {% endfor %}
@@ -27,18 +27,22 @@
     <section>
       <h2>Display and sync</h2>
       <label>Theme <select name="theme">{% for choice in ['system','light','dark'] %}<option value="{{ choice }}" {% if prefs.theme == choice %}selected{% endif %}>{{ choice|capitalize }}</option>{% endfor %}</select></label>
-      <label><input type="checkbox" name="hidden" {% if prefs.hidden %}checked{% endif %}>Hide amounts on both pages</label>
+      <label><input type="checkbox" name="hidden" {% if prefs.hidden %}checked{% endif %}>Hide rupee amounts</label>
       <label><input type="checkbox" name="sync" {% if prefs.sync %}checked{% endif %}>Sync holdings on launch</label>
-      <p>Kite always checks account identity before showing saved data.</p>
+      <p>With sync off, Kite verifies the account and opens the last saved snapshot.</p>
     </section>
-    <div class="line save-actions"><button>Save changes</button><button class="subtle" name="reset" value="yes">Reset to defaults</button></div>
+    <div class="line save-actions">
+      <button>Save changes</button>
+      <span role="status" id="dirty"></span>
+      <button class="subtle" id="reset" type="button">Reset to defaults</button>
+    </div>
   </form>
   <div class="side">
     <section><h2>Layout preview</h2><div id="preview" aria-live="polite"></div></section>
     <section><h2>{{ 'Sync failed' if error else 'Account verified' }}</h2>
       <p>{{ error or 'Kite CLI · Read-only access' }}</p>
       <p>{{ checked or 'No saved snapshot' }}</p>
-      <p>To reconnect, stop Kite Lens with Ctrl+C and restart the launcher. Follow the Kite login prompts.</p>
+      <p>To reconnect, press Ctrl+C in the terminal, restart Kite Lens and follow the login prompts.</p>
       <form method="post" action="/settings/refresh"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Refresh now</button></form>
     </section>
     <section><h2>Local history</h2>

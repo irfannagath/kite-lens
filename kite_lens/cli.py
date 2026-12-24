@@ -1,7 +1,7 @@
 """The complete set of portfolio commands available to the application."""
 from dataclasses import dataclass
 from datetime import date, timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 import json
 from pathlib import Path
 import subprocess
@@ -73,7 +73,7 @@ class Kite:
             raise KiteError("Kite request failed.")
         try:
             return json.loads(result.stdout, parse_float=Decimal, parse_constant=invalid_number)
-        except (ValueError, RecursionError):
+        except (ValueError, RecursionError, InvalidOperation):
             raise KiteError("Invalid JSON from Kite.") from None
 
     def account(self):

@@ -41,17 +41,17 @@ If you downloaded Kite Lens as a ZIP file, extract it first. Open the folder con
 
 **Overview** shows how many investments are above cost and how much of your gross gains comes from the largest winner. For example, two gains of ₹800 and ₹200 alongside a ₹600 loss give a net gain of ₹400. The biggest winner contributed 80% of gross gains. The other holdings together lost ₹400.
 
-After you sync on two different days, **What changed?** compares the latest two saved days. It first values the previous units at the latest prices. The remaining difference comes from changes in quantities. New positions enter at current value and removed positions leave at their previous value. These are balance changes. Trades, transfers and corporate actions can affect them. The comparison requires complete prices on both days.
+After you sync on two different days, **Balance changes** compares the latest two saved days. It first values the previous units at the latest prices. The remaining difference comes from changes in quantities. New positions enter at current value and removed positions leave at their previous value. These are balance changes. Trades, transfers and corporate actions can affect them. The comparison requires complete prices on both days.
 
 **Holdings → Portfolio impact** puts the largest rupee gains and losses first. The table combines folios of the same instrument and uses holdings with both cost and price.
 
 - **Impact** tells you how much each investment contributed to the combined open return. A ₹500 gain on a portfolio with ₹10,000 of matched cost adds 5 percentage points (pp), regardless of that holding’s individual return.
 - **Weight shift** shows how far the current share of value differs from the share of cost. A position with 10% of cost and 14% of value has shifted by +4 pp.
-- **Position details** shows each individual row, including rows missing a cost or price. Select a name to expand it.
+- **Position details** shows each individual row, including rows missing a cost or price. Select a row to expand it, or focus its name and press Enter.
 
 ## Make it yours
 
-Open **Settings**, choose a starting layout and select **Save changes**. **Review** includes the comparisons above and a breakdown of concentration. **Deep dive** turns on every section. You can switch individual sections on or off in either layout. Changing presets resets your section choices. **Reset to defaults** restores Review, system theme, visible amounts and sync on launch.
+Open **Settings**, choose a starting layout and select **Save changes**. **Review** includes the comparisons above and a breakdown of concentration. **Deep dive** turns on every section. You can switch individual sections on or off in either layout. Changing presets resets your section choices. Select **Reset to defaults**, then **Save changes** to restore Review, system theme, visible amounts and sync on launch.
 
 | Optional section | How to read it |
 | --- | --- |
@@ -72,7 +72,7 @@ Settings are saved separately for each account. Turn off **Sync holdings on laun
 | Get updated figures | Select **Refresh** to fetch data from Kite. Reloading the browser tab shows the last saved figures. |
 | Hide rupee amounts | Select **Hide amounts**. Names, quantities, weights and percentage changes remain visible. The choice persists across launches. |
 
-Search and sorting work locally. Expanding a listed row only calls Kite when price history is enabled and the daily cache is empty. Refreshing or changing pages resets table controls. Choose system, light or dark in Settings.
+Search and sorting work locally. Search text and the holding type filter carry over when you switch between Portfolio impact and Position details. Expanding a listed row only calls Kite when price history is enabled and the daily cache is empty. Refreshing or changing pages resets table controls. Choose system, light or dark in Settings.
 
 ## Understand the numbers
 
@@ -92,7 +92,7 @@ Suppose you still own two shares that cost ₹100 each. The latest price is ₹1
 <summary>How Kite Lens counts holdings</summary>
 
 - Listed quantities include regular shares, shares awaiting settlement (T1) and collateral. Shares financed through the Margin Trading Facility (MTF) are excluded.
-- Pledged fund units are counted once. If a listed ISIN matches a fund symbol, Kite Lens counts the fund rows and shows a possible duplicate warning.
+- Pledged fund units are counted once. If a listed ISIN matches a fund symbol with positive units, Kite Lens counts the fund rows and shows a possible duplicate warning.
 - Holdings shows fund folios separately. Overview combines them when ranking investments.
 - Sorting uses the original precision, so displayed amounts can look equal. Unavailable values sort last.
 
@@ -126,6 +126,13 @@ python tests/smoke_launcher.py
 ```
 
 Tests use synthetic Kite responses and temporary storage. The launcher test checks first and repeat starts in a temporary copy and may need internet access to install packages.
+
+For the optional browser checks, install Google Chrome and run the commands below in your development environment. The checks exercise the three pages in light and dark themes at five screen widths. All changes, including clearing history, use temporary test accounts and databases.
+
+```sh
+python -m pip install playwright==1.66.1
+python -m tests.smoke_ui
+```
 
 See [the project plan](plan.md) for scope and calculation rules. Charts use a locally bundled copy of [Chart.js 4.4.9](kite_lens/static/chart.LICENSE.md).
 

@@ -25,6 +25,16 @@ def sample():
     return Holdings("TEST", [STOCK.copy()], [FUND.copy()])
 
 
+def test_zero_unit_fund_does_not_replace_listed_holding():
+    data = sample()
+    data.funds[0].update(tradingsymbol="in1", quantity=0)
+    portfolio = normalise(data)
+    assert overview(portfolio).value == 240
+    assert not portfolio.warnings
+    data.funds.append(dict(FUND, tradingsymbol="IN1"))
+    assert overview(normalise(data)).value == 66
+
+
 def test_portfolio():
     stats = overview(normalise(sample()))
     assert (stats.cost, stats.value, stats.gain) == (260, 306, 46)
