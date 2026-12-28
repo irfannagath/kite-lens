@@ -3,9 +3,9 @@ from dataclasses import dataclass
 
 SECTIONS = {
     "Overview": {
-        "drivers": "Gains, losses and dependence on the largest winner",
-        "mix": "Concentration and allocation",
-        "movement": "Changes since the previous saved day",
+        "drivers": "Gains, losses and dependence on top gainers",
+        "mix": "Allocation and largest holdings",
+        "movement": "Holdings value change",
         "balances": "Balance history",
     },
     "Holdings": {

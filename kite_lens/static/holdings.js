@@ -40,7 +40,9 @@ for (const panel of panels) {
   });
 
   let kind = "";
-  let column = 4;
+  const defaultColumn = panel.id === "impact" ? -1 : 4;
+  const reset = panel.querySelector(".reset-sort");
+  let column = defaultColumn;
   let ascending = false;
 
   function filter() {
@@ -81,6 +83,8 @@ for (const panel of panels) {
       else header.removeAttribute("aria-sort");
     });
     columns[4].classList.toggle("absolute", index === -1);
+    columns[4].classList.toggle("smallest-first", index === -1 && ascending);
+    reset.hidden = column === defaultColumn && !ascending;
     if (index === -1) columns[4].setAttribute("aria-sort", "other");
     rows.sort((a, b) => {
       if (column === -1) return (ascending ? -1 : 1) * (a.order - b.order);
@@ -106,9 +110,12 @@ for (const panel of panels) {
     () => sort(i, i === column ? !ascending : i === 0)));
   select.addEventListener("change", () => sort(Number(select.value), select.value === "0"));
   direction.addEventListener("click", () => sort(column, !ascending));
-  if (panel.id === "impact") {
-    select.add(new Option("Absolute P&L", "-1"));
-    sort(-1, false);
-  } else sort(column, ascending);
+  reset.addEventListener("click", () => {
+    sort(defaultColumn, false);
+    if (select.offsetWidth) select.focus();
+    else columns[4].querySelector("button").focus();
+  });
+  if (panel.id === "impact") select.add(new Option("Absolute P&L", "-1"));
+  sort(defaultColumn, false);
   filter();
 }

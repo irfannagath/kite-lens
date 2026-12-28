@@ -5,7 +5,12 @@ from threading import Lock
 
 from .cli import Holdings, AccountChanged, KiteError, SessionRequired
 from .normalise import daily_closes, normalise
+from .risk import concentration
 from .storage import IST
+
+
+class SnapshotChanged(KiteError):
+    """The current Risk page no longer describes the saved holdings."""
 
 
 class Session:
@@ -16,6 +21,7 @@ class Session:
         self.error = None
         self.paused = False
         self.account_changed = False
+        self.price_errors = {}
         self.lock = Lock()
 
     @classmethod
@@ -48,6 +54,7 @@ class Session:
             raise AccountChanged("Account changed. Restart Kite Lens.")
         portfolio = normalise(data)
         self.store.save(self.account, portfolio, datetime.now(IST))
+        self.price_errors.clear()
 
     def refresh(self):
         with self.lock:
@@ -75,18 +82,25 @@ class Session:
         with self.lock:
             if not self.account_changed:
                 self.store.clear(self.account)
+                self.price_errors.clear()
                 self.error = None
 
-    def prices(self, token):
+    def prices(self, token, *, risk_snapshot=None):
         with self.lock:
-            prefs = self.store.preferences(self.account)
-            if self.account_changed or "prices" not in prefs.sections:
+            if self.account_changed:
+                raise AccountChanged("Account changed. Restart Kite Lens.")
+            if risk_snapshot is None and "prices" not in self.store.preferences(self.account).sections:
                 raise KiteError("Price history is disabled.")
             snapshot = self.store.latest(self.account)
+            end = datetime.now(IST).date()
+            if risk_snapshot is not None:
+                if not snapshot or risk_snapshot != (snapshot.checked.isoformat(), end.isoformat()):
+                    raise SnapshotChanged("The snapshot or day changed. Reload Risk and try again.")
+                if token not in {e.token for e in concentration(snapshot.portfolio)["eligible"]}:
+                    raise KiteError("This instrument is outside the risk analysis.")
             if not snapshot or not any(p.token == token and p.kind == "Listed"
                                        for p in snapshot.portfolio.positions):
                 raise KiteError("Refresh holdings to check this instrument.")
-            end = datetime.now(IST).date()
             start = end - timedelta(days=89)
             points = self.store.prices(self.account, token, start.isoformat(), end.isoformat())
             if not points:
@@ -95,6 +109,10 @@ class Session:
                     candles = self.kite.candles(held, token, end)
                     if self.kite.account() != self.account:
                         raise AccountChanged("Account changed. Restart Kite Lens.")
+                    points = daily_closes(candles, end, IST)
+                    if len(points) < 2:
+                        raise KiteError("Fewer than two valid closes in the last 90 days.")
+                    self.store.cache_prices(self.account, token, end.isoformat(), points)
                 except AccountChanged:
                     self.account_changed = True
                     self.error = "Account changed. Restart Kite Lens."
@@ -102,8 +120,9 @@ class Session:
                 except SessionRequired as exc:
                     self.error = str(exc)
                     raise
-                points = daily_closes(candles, end, IST)
-                if len(points) < 2:
-                    raise KiteError("Fewer than two valid closes in the last 90 days.")
-                self.store.cache_prices(self.account, token, end.isoformat(), points)
+                except (KiteError, sqlite3.Error) as exc:
+                    message = str(exc) if isinstance(exc, KiteError) else "Could not save prices locally."
+                    self.price_errors[token] = (end.isoformat(), message)
+                    raise KiteError(message) from None
+            self.price_errors.pop(token, None)
             return points

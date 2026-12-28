@@ -17,8 +17,12 @@ Choose relevant variations for the change.
 
 Check that a matching fund with zero units leaves the listed holding intact. With a positive fund quantity, count the fund only and verify the duplicate warning.
 
-For Review, net folios before classifying winners and losers. Check that impact in percentage points sums to the open return before display rounding. Keep the matched denominator fixed across filters. Compare two fully priced saved days and reconcile price and quantity effects to the change in balance, including additions and removals. Suppress this comparison if either day lacks prices.
+For Review, net folios before classifying winners and losers. Check that impact in percentage points sums to the open return before display rounding. Keep the matched denominator fixed across filters. For holdings value change, anchor the window to the latest saved IST day, include its cutoff, and use the earliest earlier snapshot within it. Check short and empty windows. Compare two fully priced saved days and reconcile price and quantity effects to the change in balance, including additions and removals. Suppress this comparison if either day lacks prices.
 
 For Deep dive, verify the listed subtotal excludes funds. Exercise the instrument cache across accounts and IST dates. Test maximum drawdown against a peak that occurred before its trough.
+
+For portfolio intelligence, remove cost and gain together in the dependency comparison. Test tied gains at the 80% cutoff, losses above gross gains, no winners and denominators of zero. Combine folios before squaring exposure weights.
+
+For Risk, verify the same adjacent date pairs feed every estimate. Exclude today's candle and require 20 common returns. Compare correlations, downside deviation, volatility contributions and diversification benefit with an independent synthetic oracle. Check missing prices, constant series, exact offsets, unstable contributions and the displayed coverage.
 
 Add focused pytest cases using temporary storage. Report the smallest failing input, expected and actual figures, and the first layer where they diverge.

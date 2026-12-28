@@ -57,7 +57,10 @@
   </div>
   <div class="explanation">
     <strong role="status" class="count">{{ items|length }} of {{ items|length }} rows</strong>
-    <p class="sort-status"></p>
+    <div class="sort-info">
+      <span class="sort-status" role="status"></span>
+      <button type="button" class="reset-sort" hidden>Reset sort</button>
+    </div>
   </div>
   <table aria-label="{{ 'Portfolio impact' if impact else 'Position details' }}">
     <thead><tr>{% for label in columns %}

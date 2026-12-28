@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block assets %}
+<link rel="stylesheet" href="/static/risk.css">
+<script src="/static/risk.js" defer></script>
+{% endblock %}
+{% block content %}
+{% if stats.total %}
+{% set book = review.book %}
+<section class="risk-panel">
+  <div class="line"><h2>Concentration</h2><p>Listed holdings and funds · {{ stats.priced }} of {{ stats.total }} rows priced</p></div>
+  {% if book.total %}
+  <div class="bridge">
+    <div><p>Largest holding</p><b>{{ percent(book.largest) }}</b><p>{{ book.exposures[0].name }}</p></div>
+    {% if stats.instruments > 5 %}
+    <div><p>Top five</p><b>{{ percent(book.top_five) }}</b><p>Share of priced value</p></div>
+    {% else %}
+    <div><p>Other holdings</p><b>{{ percent(1 - book.largest) }}</b><p>Remaining priced value</p></div>
+    {% endif %}
+    <div><p>Effective holdings</p><b>{{ "%.2f"|format(book.effective) }}</b><p>Across {{ stats.instruments }} priced instruments</p></div>
+  </div>
+  <div class="allocation-strip" aria-hidden="true">
+    {% for item in book.exposures[:5] if item.weight %}
+    <i style="width:{{ percent(item.weight) }}"></i>
+    {% endfor %}
+  </div>
+  <details class="neutral">
+    <summary>Portfolio share by holding</summary>
+    <p>An effective count of 4 means your portfolio is as concentrated as four equal holdings. Larger positions lower the count. Each fund counts as one holding, regardless of what it owns.</p>
+    {% for item in book.exposures %}
+      <div class="exposure">
+        <span>{{ item.name }}</span>
+        <div class="bar" aria-hidden="true"><div style="width:{{ percent(item.weight or 0) }}"></div></div>
+        <b>{{ percent(item.weight) }}</b>
+      </div>
+    {% endfor %}
+  </details>
+  {% else %}<p>Concentration needs a positive priced portfolio value.</p>{% endif %}
+</section>
+<section class="risk-panel">
+  <div class="line">
+    <h2>Price swings in listed holdings</h2>
+    <p>90-day window · Excludes today’s prices</p>
+  </div>
+  {% if not book.eligible %}
+    <p>No listed holding has both a positive value and a unique Kite identifier. This analysis excludes mutual funds.</p>
+  {% else %}
+    {% if not risk.model %}
+    <p>See how much prices fluctuated each day and whether holdings moved together. This analysis excludes mutual funds.</p>
+    {% endif %}
+    {% if risk.missing %}
+    <div class="load-panel">
+      <div>
+        <b>Price history needed for {{ risk.missing|length }} holding{{ 's' if risk.missing|length != 1 }}</b>
+        <p>Only missing histories will be fetched from Kite. Saved prices are reused until midnight IST.</p>
+      </div>
+      <div class="load-actions">
+        <button type="button" id="load-risk" data-tokens="{{ risk.missing|map('string')|list|tojson|forceescape }}" data-day="{{ today }}" data-snapshot="{{ revision }}">{{ 'Retry missing' if failures else 'Load price history' }}</button>
+        <button type="button" class="subtle" id="stop-risk" hidden>Stop</button>
+      </div>
+    </div>
+    <progress id="download-progress" hidden aria-label="Price histories checked"></progress>
+    <p id="progress" role="status"></p>
+    {% if failures %}
+    <aside id="failed-load" role="alert">
+      {% for item in book.eligible if item.token in failures %}
+      <div><b>{{ item.name }}</b> · {{ failures[item.token] }}</div>
+      {% endfor %}
+    </aside>
+    {% endif %}
+    {% endif %}
+    {% if risk.model %}
+    <div class="sample">
+      <b>{{ risk.included|length }} of {{ book.eligible|length }} eligible listed instruments · {{ percent(risk.coverage) }} of total priced value</b>
+      <p>{{ risk.observations }} shared returns · {{ risk.first }} to {{ risk.last }} · Estimates use the latest saved weights within this group only. They exclude mutual funds and do not show your actual past returns.</p>
+    </div>
+    {% elif risk.included %}
+      <aside>Only {{ risk.observations }} shared daily returns. At least {{ risk.minimum }} are required. No combined estimates are shown.</aside>
+    {% else %}
+      <p>Each instrument needs at least {{ risk.minimum + 1 }} completed closes. Combined estimates need {{ risk.minimum }} shared returns.</p>
+    {% endif %}
+  {% endif %}
+  {% if risk.excluded or risk.missing or book.eligible|length < book.exposures|length %}
+  <details class="neutral">
+    <summary>Coverage and exclusions</summary>
+    {% for item in book.exposures %}
+      {% if item.exclusion or item.token in risk.missing %}
+      <div class="pair"><span>{{ item.name }}</span><b>{{ item.exclusion or "History unavailable" }}</b></div>
+      {% endif %}
+    {% endfor %}
+    {% for name, count in risk.excluded %}<div class="pair"><span>{{ name }}</span><b>{{ count }} completed closes · Need {{ risk.minimum + 1 }}</b></div>{% endfor %}
+  </details>
+  {% endif %}
+</section>
+{% if risk.model %}
+{% set model = risk.model %}
+<section class="risk-panel">
+  <h2>Diversification benefit</h2>
+  <p>Daily volatility measures how much returns fluctuate. Compare the weighted average for individual holdings with the volatility of those holdings together.</p>
+  <div class="comparison">
+    <div>
+      {% for label, value in [('Weighted average', model.standalone), ('Combined', model.volatility)] %}
+      <div class="volatility"><span>{{ label }}</span>
+        <div class="bar" aria-hidden="true"><div style="width:{{ percent(value / model.standalone if model.standalone else 0) }}"></div></div>
+        <b>{{ percent(value) }}</b>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="reduction"><p>Relative reduction</p><b>{{ percent(model.benefit) }}</b></div>
+  </div>
+  {% if model.benefit is not none %}
+    <p>The gap between the weighted average and combined daily volatility is {{ percent(model.standalone - model.volatility).replace('%', ' percentage points') }}.</p>
+  {% else %}<p>Measuring the reduction needs at least two instruments and positive weighted individual volatility.</p>{% endif %}
+</section>
+<section class="risk-panel">
+  <div class="line"><h2>Which holdings drive risk?</h2>
+    <label class="order">Sort by <select id="risk-order"><option value="share">Share of risk</option><option value="downside">Downside deviation</option><option value="volatility">Daily volatility</option><option value="weight">Weight</option></select></label>
+  </div>
+  {% if model.main %}
+    <p><b>{{ model.main.asset.name }}</b> accounts for <b>{{ percent(model.main.share) }}</b> of risk and {{ percent(model.main.weight) }} of covered value.
+    {% if model.most_down %}The largest downside deviation is <b>{{ percent(model.most_down.downside) }}</b> ({{ model.most_down.asset.name }}).{% endif %}</p>
+  {% else %}<p>Combined volatility is zero or too close to zero for stable contributions.</p>{% endif %}
+  <p>Share of risk shows how much each holding adds to combined daily volatility. Contribution is measured in percentage points (pp). Downside deviation measures the size and frequency of negative daily returns.</p>
+  <div class="scroll-table contributions" tabindex="0" role="region" aria-label="Instrument volatility estimates">
+    <table>
+      <thead><tr><th scope="col">Instrument</th><th scope="col">Weight</th><th scope="col">Daily volatility</th><th scope="col">Downside deviation</th><th scope="col">Contribution</th><th scope="col">Share of risk</th></tr></thead>
+      <tbody>
+      {% for row in model.ordered %}
+      <tr data-weight="{{ row.weight }}" data-share="{{ row.share if row.share is not none else '' }}" data-downside="{{ row.downside }}" data-volatility="{{ row.volatility }}"><th scope="row">{{ row.asset.name }}</th><td data-label="Weight">{{ percent(row.weight) }}</td><td data-label="Daily volatility">{{ percent(row.volatility) }}</td>
+        <td data-label="Downside deviation">{{ percent(row.downside) }}</td><td data-label="Contribution">{{ points(row.contribution) }}</td><td data-label="Share of risk"><b>{{ percent(row.share, true) }}</b></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if model.main and model.ordered[-1].share < 0 %}<p>Negative contributions offset volatility. A holding’s share can exceed 100% when others offset it.</p>{% endif %}
+  <details class="neutral"><summary>How these estimates work</summary>
+    <p>Volatility is the sample standard deviation of simple daily returns. Contributions split combined volatility into percentage points using current weights and covariance with the combined exposure. Rounded totals may differ.</p>
+    <p>Downside deviation squares only negative returns, averages those squares across all shared observations, then takes the square root. The target is zero. All figures are daily.</p>
+    <p>These estimates use current weights, independent of ownership dates. Missing closes are never filled. Every estimate uses the same adjacent date pairs. Corporate actions or gaps in Kite data can affect the results.</p>
+  </details>
+</section>
+<section class="risk-panel">
+  <h2>Correlation matrix</h2>
+  {% if model.rows|length > 1 %}
+  {% if model.strongest %}
+  <p>Near +1, daily returns tend to move together. Near -1, they tend to move in opposite directions. Near zero, there is little consistent linear relationship.</p>
+  {% if model.strongest[0] != model.weakest[0] %}
+  <div class="extremes">
+    {% for label, pair in [('Highest',model.strongest),('Lowest',model.weakest)] %}
+    <div><small>{{ label }}</small><span>{{ pair[1] }} / {{ pair[2] }}</span><b>{{ correlation_label(pair[0]) }}</b></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endif %}
+  <div class="line matrix-tools">
+    <label class="order">Compare
+      <select id="focus-instrument">
+        <option value="">All included holdings</option>
+        {% for row in model.rows %}<option value="{{ loop.index0 }}">{{ row.asset.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <div id="matrix-pages" hidden>
+      <button type="button" class="subtle" aria-label="Previous columns">←</button>
+      <span id="column-range" aria-live="polite"></span>
+      <button type="button" class="subtle" aria-label="Next columns">→</button>
+    </div>
+  </div>
+  <div class="scroll-table matrix" tabindex="0" role="region" aria-label="Pearson correlation matrix" data-correlations="{{ correlations|tojson|forceescape }}">
+    <table><thead></thead><tbody></tbody></table>
+  </div>
+  <p>Each cell compares the same {{ risk.observations }} daily returns using Pearson correlation. A dash means at least one series has no variation.</p>
+  {% else %}
+  <p>At least two instruments with shared daily returns are needed for a comparison.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

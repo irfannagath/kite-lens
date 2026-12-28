@@ -22,17 +22,18 @@
   <nav aria-label="Portfolio">
     <a href="/{{ suffix }}" {% if page == 'overview' %}aria-current="page"{% endif %}>Overview</a>
     <a href="/holdings{{ suffix }}" {% if page == 'holdings' %}aria-current="page"{% endif %}>Holdings</a>
+    <a href="/risk{{ suffix }}" {% if page == 'risk' %}aria-current="page"{% endif %}>Risk</a>
     <a href="/settings{{ suffix }}" {% if page == 'settings' %}aria-current="page"{% endif %}>Settings</a>
   </nav>
   <div class="actions">
-    <form method="post" action="/visibility">
+    <form method="post" action="/visibility{% if change_period %}?period={{ change_period }}{% endif %}">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <input type="hidden" name="path" value="{{ request.url.path }}">
       <input type="hidden" name="hide" value="{{ 'no' if hidden else 'yes' }}">
       <button class="subtle">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>{% if hidden %}<path d="M3 3L21 21"/>{% endif %}</svg>
       <span>{{ "Show" if hidden else "Hide" }} amounts</span></button></form>
-    <form action="{{ request.url.path if page != 'overview' else '' }}/refresh{{ suffix }}" method="post">
+    <form action="{{ request.url.path if page != 'overview' else '' }}/refresh{% if change_period %}?period={{ change_period }}{% if hidden %}&amp;hidden=1{% endif %}{% else %}{{ suffix }}{% endif %}" method="post">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 -1 7M20 4v6h-6"/></svg>Refresh</button>
     </form>

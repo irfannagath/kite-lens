@@ -5,7 +5,7 @@
   <section class="balances" aria-label="Current balances">
     <div><h2>Holdings value{% if stats.priced < stats.total %} · Partial{% endif %}</h2>
       <strong>{{ money(stats.value) }}</strong></div>
-    <div><h2>Open cost{% if stats.matched < stats.total %} · Partial{% endif %}</h2>
+    <div><h2>Cost of current holdings{% if stats.matched < stats.total %} · Partial{% endif %}</h2>
       <strong>{{ money(stats.cost) }}</strong></div>
     <div><h2>Unrealised gain / loss{% if stats.matched < stats.total %} · Partial{% endif %}</h2>
       <strong class="{{ tone(stats.gain) }}">{{ money(stats.gain, True) }}</strong></div>
@@ -37,10 +37,12 @@
         <b class="{{ tone(item.gain) }}">{{ money(item.gain, True) }}</b></div>
       {% endif %}
       {% endfor %}
-      {% if review.top and review['items']|length > 1 %}
+      {% if review.top %}
       <p class="takeaway">The largest winner accounts for <b>{{ percent(review.dependence) }}</b> of gross gains.
-        The other holdings {% if review.remainder %}show a combined {{ 'loss' if review.remainder < 0 else 'gain' }} of <b>{{ money(review.remainder|abs) }}</b>.{% else %}break even.{% endif %}</p>
+        {% if review['items']|length > 1 %}The other holdings {% if review.remainder %}show a combined {{ 'loss' if review.remainder < 0 else 'gain' }} of <b>{{ money(review.remainder|abs) }}</b>.{% else %}break even.{% endif %}{% endif %}</p>
       {% endif %}
+      <h3 class="breadth-title">Portfolio breadth</h3>
+      <p><b>{{ percent(review.drivers.breadth) }}</b> of holdings with known prices and costs are above cost and <b>{{ percent(review.drivers.below) }}</b> are below cost.</p>
       <table class="breadth">
         <thead><tr><th>Relative to cost</th><th>Instruments</th><th>Current value</th></tr></thead>
         <tbody>{% for name, count, amount in review.groups %}
@@ -53,7 +55,7 @@
   {% endif %}
   {% if 'mix' in enabled %}
     <section class="mix">
-      <h2>Allocation</h2>
+      <div class="line"><h2>Allocation</h2><a class="jump" href="/risk{{ suffix }}">Explore risk →</a></div>
       <div class="allocation">
         <div class="ring" aria-hidden="true" {% if stats.value %}style="--listed: {{ percent(stats.allocation[0].weight or 0) }}"{% endif %}>
           <div><b>{{ stats.instruments }}</b>priced</div>
@@ -74,22 +76,86 @@
     </section>
   {% endif %}
   </div>
+  {% if 'drivers' in enabled and review['items'] %}
+  {% set d = review.drivers %}
+  <section class="block">
+    <div class="line"><h2>Dependence on winners</h2><p>Based on {{ stats.matched }} of {{ stats.total }} rows with cost and price</p></div>
+    {% if not d.excluded %}
+    <p>No instrument shows a gain. The breakdown will appear when at least one does.</p>
+    {% else %}
+    <div class="drivers-grid">
+      <div>
+        <h3>Return without top gainers</h3>
+        {% if d.other_return is not none %}
+        <b class="{{ tone(d.other_return) }}">{{ percent(d.other_return, True) }}</b>
+        <p>Return without {{ d.excluded[0].name if d.excluded|length == 1 else 'the top ' ~ d.excluded|length ~ ' winners' }}, compared with {{ percent(stats.change, True) }} overall.</p>
+        {% else %}<p>Return is unavailable because the remaining holdings have no cost after we exclude the top gainers.</p>{% endif %}
+      </div>
+      <div>
+        <h3>80% gain group</h3>
+        {% if d.leader_cost is not none %}
+        <b>{{ percent(d.leader_cost) }} of cost</b>
+        <p>{{ d.leaders|length }} instrument{{ 's' if d.leaders|length != 1 }} generated <b>{{ percent(d.leader_gain) }}</b> of gross gains.</p>
+        {% else %}<p>Requires positive matched cost and gross gains.</p>{% endif %}
+      </div>
+      <div>
+        <h3>Losses as a share of gains</h3>
+        <b>{{ percent(d.absorption) }} of gains</b>
+        {% if not review.drag %}<p>No instrument shows a loss.</p>
+        {% elif hidden %}<p>Losses {{ 'exceeded' if d.absorption > 1 else 'fully offset' if d.absorption == 1 else 'partly offset' }} gains.</p>
+        {% else %}<p>{{ money(review.drag|abs) }} in losses against {{ money(review.gross) }} in gains.</p>{% endif %}
+      </div>
+    </div>
+    <details class="neutral"><summary>See the instruments and calculation</summary>
+      <p>We exclude both the cost and gain of up to three holdings with the largest rupee gains. Remaining cost is {{ money(d.other_cost) }}.</p>
+      <p>For the 80% group, we start with the largest rupee gain and add holdings until they account for at least 80% of gross gains. We include ties and combine folios first.</p>
+      {% for item in review['items'] if item in d.excluded or item in d.leaders %}
+      <div class="pair"><span>{{ item.name }} · {{ 'Excluded from return' if item in d.excluded }}{{ ' and ' if item in d.excluded and item in d.leaders }}{{ '80% gain group' if item in d.leaders }}</span>
+        <b>{{ money(item.cost) }} cost · {{ money(item.gain, True) }} gain</b></div>
+      {% endfor %}
+    </details>
+    {% endif %}
+  </section>
+  {% endif %}
 {% endif %}
 {% if 'movement' in enabled and checked %}
-  <section class="block">
-    <div class="line"><h2>Balance changes</h2>{% if previous %}<p>Since {{ previous }} · IST</p>{% endif %}</div>
-    {% if not previous %}<p>First snapshot saved. Sync on a different IST day to compare balances.</p>
-    {% elif movement is none %}<p>Comparison unavailable because at least one snapshot has missing prices.</p>
-    {% else %}
-    <div class="bridge">
-    {% for label, value in [('Balance change',movement.total),('From prices',movement.prices),('From quantities',movement.quantities)] %}
-      <div><p>{{ label }}</p><b>{{ money(value, True) }}</b></div>
-    {% endfor %}
+  <section class="block" id="value-change" aria-labelledby="value-change-title">
+    <div class="line"><h2 id="value-change-title">Holdings value change</h2>
+      <div class="change-periods" role="group" aria-label="Comparison window">
+        {% for period in change_periods %}
+        <a href="/?period={{ period }}{% if hidden %}&amp;hidden=1{% endif %}#value-change"
+          {% if period == change_period %}aria-current="true"{% endif %}>{{ period }} days</a>
+        {% endfor %}
+      </div>
     </div>
-    {% if movement.changes %}<details class="neutral"><summary>View {{ movement.changes|length }} changed instrument{{ 's' if movement.changes|length != 1 }}</summary>
-    {% for name, state, delta in movement.changes %}<div class="pair"><span>{{ name }} · {{ state }}</span><b>{{ money(delta, True) }}</b></div>{% endfor %}
+    {% if previous %}
+    <p><b>{{ span_days }} calendar day{{ 's' if span_days != 1 }}</b> · {{ previous }} to {{ comparison_day }} (IST).
+      {% if span_days < change_period|int %}No saved snapshot at the start of this window.{% endif %}</p>
+    {% else %}<p>No earlier snapshot in the {{ change_period }} days ending {{ comparison_day }} (IST). {% if change_period != '90' %}Try a longer window or sync again on another day.{% else %}Sync again on another day to compare values.{% endif %}</p>{% endif %}
+    {% if previous and movement is none %}<p>Comparison unavailable: one or both saved days are missing prices.</p>
+    {% elif movement is not none %}
+    <div class="bridge">
+      <div><p>Starting value</p><b>{{ money(movement.previous_value) }}</b></div>
+      <div><p>Latest saved value</p><b>{{ money(movement.current_value) }}</b></div>
+      <div><p>Net change</p><b class="{{ tone(movement.total) }}">{{ money(movement.total, True) }}</b></div>
+    </div>
+    <div>
+      <h3>What changed the value?</h3>
+      <div class="pair"><div>Prices and NAVs
+        <p>How much the value would have changed at the earlier quantities, for holdings present on both days.</p></div>
+        <b class="{{ tone(movement.prices) }}">{{ money(movement.prices, True) }}</b>
+      </div>
+      <div class="pair"><div>Units held
+        <p>The effect of holding more or fewer units, including holdings added or removed.</p></div>
+        <b class="{{ tone(movement.quantities) }}">{{ money(movement.quantities, True) }}</b>
+      </div>
+    </div>
+    <p class="caption">These two effects add up to the net change in holdings value. This is not a return or a measure of profit: trades, transfers and corporate actions can change what you hold.</p>
+    {% if movement.changes %}<details class="neutral"><summary>See net value changes by holding</summary>
+    {% for name, state, delta in movement.changes %}
+    <div class="pair"><div>{{ name }}<br><small>{{ state }}</small></div><b class="{{ tone(delta) }}">{{ money(delta, True) }}</b></div>
+    {% endfor %}
     </details>{% endif %}
-    <p class="caption">Price changes use the previous quantities. Changes in units use the latest price, with removals at the previous value. Transfers and corporate actions affect balances.</p>
     {% endif %}
   </section>
 {% endif %}

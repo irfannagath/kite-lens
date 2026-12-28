@@ -63,6 +63,16 @@ class Store:
                 (account_key(account), token, start, end, end)).fetchall()
         return [(day, Decimal(price)) for day, price in rows]
 
+    def price_window(self, account, start, end):
+        with closing(sqlite3.connect(self.path)) as db:
+            rows = db.execute("""SELECT token, day, close FROM prices WHERE account=?
+                AND day BETWEEN ? AND ? AND fetched=? ORDER BY token, day""",
+                (account_key(account), start, end, end)).fetchall()
+        histories = {}
+        for token, day, price in rows:
+            histories.setdefault(token, []).append((day, Decimal(price)))
+        return histories
+
     def cache_prices(self, account, token, end, points):
         with closing(sqlite3.connect(self.path)) as db, db:
             db.executemany("INSERT OR REPLACE INTO prices VALUES (?,?,?,?,?)",

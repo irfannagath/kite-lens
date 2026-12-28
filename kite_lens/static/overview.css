@@ -96,6 +96,11 @@ section,.save-actions { background: var(--paper); border: 1px solid var(--border
 .breadth tr:nth-child(2) th::before { background: var(--negative) }
 .breadth tr:nth-child(3) th::before { background: var(--muted) }
 .caption { font-size: 12px }
+.breadth-title { margin: 18px 0 4px }
+.drivers-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px }
+.drivers-grid > div { border-top: 1px solid var(--border); padding-top: 14px }
+.drivers-grid > div > b { display: block; font-size: 21px; letter-spacing: -.5px; margin: 5px 0 }
+.block details p { margin: 5px 0 }
 .allocation { display: grid; grid-template-columns: 34% 1fr; align-items: center; gap: 26px; margin: 20px 0 22px }
 .ring { width: min(100%,142px); margin: auto; border-radius: 50%; aspect-ratio: 1; display: grid; place-items: center;
   background: var(--track); background-image: conic-gradient(var(--accent) var(--listed),var(--fund) 0) }
@@ -116,6 +121,9 @@ section,.save-actions { background: var(--paper); border: 1px solid var(--border
 .block,.close-card { margin-top: 18px; display: grid; gap: 12px }
 .bridge { grid-template-columns: repeat(3,1fr); padding: 6px 0 }
 .bridge b { font-size: 20px }
+.change-periods { display: flex; flex-wrap: wrap; gap: 6px }
+.change-periods a { padding: 6px 10px; border: 1px solid var(--border); font-size: 13px }
+.change-periods [aria-current] { color: var(--accent); border-color: currentColor; background: var(--tint) }
 .neutral { color: var(--text); font-size: 13px }
 .neutral summary { color: var(--accent); padding: 5px 0 }
 .plot { height: 260px; width: 100%; min-width: 0; position: relative }
@@ -128,6 +136,7 @@ footer { padding: 24px 0; text-align: center; font-size: 12px }
   .balances div + div { padding-left: 12px }
 }
 @media (max-width: 800px) {
+  .drivers-grid { grid-template-columns: 1fr; gap: 12px }
   header .wrap { padding-top: 10px }
   nav { order: 3; width: 100%; margin: 0; gap: 0; height: 43px }
   nav a { flex: 1; justify-content: center }
@@ -159,6 +168,7 @@ footer { padding: 24px 0; text-align: center; font-size: 12px }
   .category { font-size: 13px }
 }
 @media (max-width: 380px) {
+  nav a { font-size: 13px }
   .balances { grid-template-columns: 1fr; gap: 10px }
   .balances div { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap }
   .allocation { grid-template-columns: 1fr }

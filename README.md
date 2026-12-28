@@ -41,13 +41,34 @@ If you downloaded Kite Lens as a ZIP file, extract it first. Open the folder con
 
 **Overview** shows how many investments are above cost and how much of your gross gains comes from the largest winner. For example, two gains of ₹800 and ₹200 alongside a ₹600 loss give a net gain of ₹400. The biggest winner contributed 80% of gross gains. The other holdings together lost ₹400.
 
-After you sync on two different days, **Balance changes** compares the latest two saved days. It first values the previous units at the latest prices. The remaining difference comes from changes in quantities. New positions enter at current value and removed positions leave at their previous value. These are balance changes. Trades, transfers and corporate actions can affect them. The comparison requires complete prices on both days.
+In **Holdings value change**, choose **7**, **30**, or **90 days**. The window ends on your latest saved IST day and starts at the earliest saved day within the window. The panel shows both dates and the actual number of calendar days compared, which may be shorter than the selection. There is no comparison if the window contains only one saved day or either snapshot has missing prices.
+
+The difference is split into price changes and changes in units held. For example, if two shares worth ₹100 each rose to ₹110 and you added one share, your holdings value went from ₹200 to ₹330: ₹20 from prices and ₹110 from the extra share. Added holdings use their latest value; removed holdings use their previous value. This is not a return or a measure of profit.
 
 **Holdings → Portfolio impact** puts the largest rupee gains and losses first. The table combines folios of the same instrument and uses holdings with both cost and price.
 
 - **Impact** tells you how much each investment contributed to the combined open return. A ₹500 gain on a portfolio with ₹10,000 of matched cost adds 5 percentage points (pp), regardless of that holding’s individual return.
 - **Weight shift** shows how far the current share of value differs from the share of cost. A position with 10% of cost and 14% of value has shifted by +4 pp.
 - **Position details** shows each individual row, including rows missing a cost or price. Select a row to expand it, or focus its name and press Enter.
+
+### How dependent are you on a few winners?
+
+**Dependence on winners** shows what your open return would be without your three largest winners, or all winners if you have fewer. It removes both their gain and their cost. The section also shows what share of invested capital generated at least 80% of gross gains. **Losses as a share of gains** compares losses with gains. In the ₹1,000 gross gain example above, ₹600 of losses absorbed 60%.
+
+### Explore risk
+
+Open **Risk** for a breakdown of exposure by investment. **Effective holdings** compares your allocation with equal-sized positions. Two equal investments count as two effective holdings. A 90/10 split counts as about 1.22. Each fund counts as one instrument, so this cannot tell you which companies different funds hold in common.
+
+Select **Load price history** to analyse eligible listed holdings. You can stop after the current instrument and resume later that day. If a download fails, check the reason next to the instrument and select **Retry missing**. Completed downloads stay in the daily cache shared with Holdings. Risk also works with Holdings charts turned off.
+
+- **Correlation** shows how closely daily price changes moved together. Choose an instrument under **Compare** to rank the others from highest to lowest correlation. Choose **All holdings** to return to the matrix. The arrows move through groups of 12 columns. Values range from −1 to +1. A dash indicates insufficient variation.
+- **Risk contribution** compares each investment’s share of combined price volatility with its share of current value. A negative contribution means it offset some of the other fluctuations.
+- **Downside deviation** measures the size and frequency of negative daily price moves.
+- **Diversification benefit** compares combined volatility with the weighted average individual volatility. If those are 1.5% and 2% per day, the reduction is 0.5 percentage points, or 25%.
+
+Check the **coverage** before interpreting a result. This analysis uses current weights, a 90-calendar-day price window and at least 20 shared daily returns. It skips today’s candle, mutual funds, missing histories and unusable prices. Corporate actions can distort price changes. These estimates describe the covered holdings at their current weights, independent of when you bought them.
+
+The [calculation rules](plan.md#3-risk) explain the assumptions. Method references include [Palomar on volatility contributions](https://bookdown.org/palomar/portfoliooptimizationbook/11.3-risk-contributions.html), [PerformanceAnalytics on downside deviation](https://cran.rstudio.org/web/packages/PerformanceAnalytics/PerformanceAnalytics.pdf#page=103) and [Choueifaty et al. on diversification ratios](https://www.tobam.fr/wp-content/uploads/2021/12/2013-choueifatyfroidurereynier-properties-of-the-most-diversified-portfolio-jis.pdf#page=3).
 
 ## Make it yours
 
@@ -67,7 +88,7 @@ Settings are saved separately for each account. Turn off **Sync holdings on laun
 | --- | --- |
 | See your total value, cost and gain or loss | **Overview** also shows your split between listed holdings and mutual funds, plus your five largest investments. |
 | Find an investment | Open **Holdings** and search by name, symbol or ISIN (the investment’s identification code). Use **Listed** or **Mutual funds** to narrow the list. |
-| Sort your investments | Select a column heading or use **Sort by** on smaller screens. Position details starts with the largest values. |
+| Sort your investments | Select a column heading or use **Sort by** on smaller screens. **Reset sort** keeps your filters and restores the largest gains or losses first in Portfolio impact and the largest values first in Position details. |
 | Check what you paid | Select a holding’s name to see its open cost, exchange or mutual fund NAV date when available. NAV is the price of one fund unit. |
 | Get updated figures | Select **Refresh** to fetch data from Kite. Reloading the browser tab shows the last saved figures. |
 | Hide rupee amounts | Select **Hide amounts**. Names, quantities, weights and percentage changes remain visible. The choice persists across launches. |
@@ -128,7 +149,7 @@ python tests/smoke_launcher.py
 
 Tests use synthetic Kite responses and temporary storage. The launcher test checks first and repeat starts in a temporary copy and may need internet access to install packages.
 
-For the optional browser checks, install Google Chrome and run the commands below in your development environment. The checks exercise the three pages in light and dark themes at five screen widths. All changes, including clearing history, use temporary test accounts and databases.
+For the optional browser checks, install Google Chrome and run the commands below in your development environment. The checks exercise all four pages in light and dark themes at five screen widths. All changes, including clearing history, use temporary test accounts and databases.
 
 ```sh
 python -m pip install playwright==1.66.1

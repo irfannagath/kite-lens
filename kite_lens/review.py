@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from decimal import Decimal, localcontext
 
 from .analytics import holdings, overview
+from .risk import concentration
 
 ZERO = Decimal(0)
 
@@ -21,6 +22,29 @@ class Instrument:
     weight: Decimal | None = None
     change: Decimal | None = None
     token: int | None = None
+
+
+def _drivers(items, winners, gross, drag, stats):
+    """Measure dependency on the highest rupee gains, removing their costs too."""
+    excluded = winners[:3]
+    other_cost = stats.cost - sum((i.cost for i in excluded), ZERO) if excluded else None
+    other_gain = stats.gain - sum((i.gain for i in excluded), ZERO) if excluded else None
+    # Include all ties at the threshold so the cost share cannot depend on input order.
+    leaders = []
+    gains = ZERO
+    for item in winners:
+        if gains >= gross * Decimal("0.8") and item.gain != leaders[-1].gain:
+            break
+        leaders.append(item)
+        gains += item.gain
+    capital = sum((i.cost for i in leaders), ZERO)
+    return dict(excluded=excluded, other_cost=other_cost,
+                other_return=other_gain / other_cost if other_cost else None,
+                leaders=leaders, leader_gain=gains / gross if gross else None,
+                leader_cost=capital / stats.cost if leaders and stats.cost else None,
+                absorption=-drag / gross if gross else None,
+                breadth=Decimal(len(winners)) / len(items) if items else None,
+                below=Decimal(sum(i.gain < 0 for i in items)) / len(items) if items else None)
 
 
 def analyse(portfolio, stats):
@@ -49,7 +73,7 @@ def analyse(portfolio, stats):
             item.gain += row.gain
             item.count += 1
             matched_value += row.value
-        items = sorted(grouped.values(), key=lambda i: -abs(i.gain))
+        items = sorted(grouped.values(), key=lambda i: (-abs(i.gain), i.instrument))
         for item in items:
             item.change = item.gain / item.cost if item.cost else None
             item.impact = item.gain / stats.cost if stats.cost else None
@@ -58,20 +82,24 @@ def analyse(portfolio, stats):
                 item.shift = item.weight - item.cost / stats.cost
         winners = [i for i in items if i.gain > 0]
         losers = [i for i in items if i.gain < 0]
-        flat = [i for i in items if not i.gain]
+        at_cost = [i for i in items if not i.gain]
+        breadth_groups = [("Above cost", winners), ("Below cost", losers)]
+        if at_cost:
+            breadth_groups.append(("At cost", at_cost))
         groups = [(name, len(group), sum((i.value for i in group), ZERO))
-                  for name, group in (("Above cost", winners), ("Below cost", losers), ("Flat", flat))]
+                  for name, group in breadth_groups]
         gross = sum((i.gain for i in winners), ZERO)
         drag = sum((i.gain for i in losers), ZERO)
         top = winners[0] if winners else None
-        top5 = sum((s.value for s in stats.ranking[:5]), ZERO)
+        book = concentration(portfolio)
         shifted = max((i for i in items if i.shift), key=lambda i: abs(i.shift), default=None)
         return dict(items=items, groups=groups, gross=gross, drag=drag, shifted=shifted,
                     gain_share=gross / (gross - drag) if gross or drag else None,
                     top=top, bottom=losers[0] if losers else None,
                     dependence=top.gain / gross if top else None,
                     remainder=stats.gain - top.gain if top else None,
-                    concentration=top5 / stats.value if stats.value else None,
+                    concentration=book["top_five"], book=book,
+                    drivers=_drivers(items, winners, gross, drag, stats),
                     close_total=close_total if covered else None, listed=listed, covered=covered)
 
 
@@ -102,6 +130,8 @@ def movement(previous, current):
         before, after = _positions(previous), _positions(current)
         if before is None or after is None:
             return None
+        previous_value = sum((value for _, value, _ in before.values()), ZERO)
+        current_value = sum((value for _, value, _ in after.values()), ZERO)
         prices = quantities = ZERO
         changes = []
         for key in sorted(before.keys() | after.keys()):
@@ -116,7 +146,8 @@ def movement(previous, current):
                      "Units decreased" if units < old_units else "Price only")
             if delta or units != old_units:
                 changes.append((name or old_name, state, delta))
-        return dict(prices=prices, quantities=quantities, total=prices + quantities,
+        return dict(previous_value=previous_value, current_value=current_value,
+                    prices=prices, quantities=quantities, total=current_value - previous_value,
                     changes=sorted(changes, key=lambda c: -abs(c[2])))
 
 

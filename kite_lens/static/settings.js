@@ -18,14 +18,15 @@ function preview() {
   else window.removeEventListener("beforeunload", preventLoss);
   const box = document.querySelector("#preview");
   box.replaceChildren();
-  for (const group of ["Overview", "Holdings"]) {
+  const fixed = {Overview: "Current balances", Holdings: "Position details",
+                 Risk: "Concentration and on-demand price analysis"};
+  for (const [group, first] of Object.entries(fixed)) {
     const heading = document.createElement("h3");
     heading.textContent = group;
     box.append(heading);
     const list = document.createElement("ul");
     const selected = options.filter(item => item.checked && item.dataset.group === group);
-    const labels = [group === "Overview" ? "Current balances" : "Position details",
-                    ...selected.map(item => item.parentElement.textContent.trim())];
+    const labels = [first, ...selected.map(item => item.parentElement.textContent.trim())];
     for (const label of labels) {
       const line = document.createElement("li");
       line.textContent = label;

@@ -14,7 +14,10 @@ input::placeholder { color: var(--muted) }
 .positions button:hover { color: var(--accent); filter: none }
 .compact-sort { display: none }
 .explanation { padding: 16px 24px; gap: 5px }
-.explanation p,.explanation strong { font-size: 13px }
+.sort-info,.explanation strong { font-size: 13px }
+.sort-info { display: flex; align-items: center; gap: 12px; color: var(--muted) }
+.positions .reset-sort { color: var(--accent); font-size: inherit; padding: 6px 0; margin-block: -6px }
+.reset-sort:hover { text-decoration: underline }
 table { width: 100%; border-spacing: 0; font-size: 14px; text-align: right }
 thead { background: var(--bg) }
 thead th { border-block: 1px solid var(--border) }
@@ -24,6 +27,7 @@ thead th:first-child button { justify-content: flex-start; padding-left: 24px }
 thead th:last-child button { padding-right: 22px }
 thead span::before { content: "↕"; font-weight: 400 }
 thead .absolute span::before { content: "↓" }
+thead .absolute.smallest-first span::before { content: "↑" }
 thead .absolute button,thead [aria-sort] button { color: var(--accent) }
 [aria-sort="descending"] span::before { content: "↓" }
 [aria-sort="ascending"] span::before { content: "↑" }

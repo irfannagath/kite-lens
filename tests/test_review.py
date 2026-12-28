@@ -41,13 +41,22 @@ def test_folios_net_before_counting_and_impact():
     review = analyse(portfolio, stats)
     assert review["gross"] == 40 and review["drag"] == -10
     assert review["dependence"] == 1 and review["remainder"] == -10
-    assert review["groups"] == [("Above cost", 1, 240), ("Below cost", 1, 110), ("Flat", 0, 0)]
+    assert review["groups"] == [("Above cost", 1, 240), ("Below cost", 1, 110)]
     assert review["concentration"] == 1
     stock, fund = review["items"]
     assert stock.impact == D("0.125") and fund.impact == D("-0.03125")
     assert stock.impact + fund.impact == stats.change
     assert abs(stock.shift + fund.shift) < D("1e-26")
     assert review["close_total"] == 10 and review["covered"] == review["listed"] == 1
+
+
+def test_breadth_shows_break_even_instrument():
+    data = example()
+    data.listed[0].update(last_price=100)
+    portfolio = normalise(data)
+    review = analyse(portfolio, overview(portfolio))
+    assert review["groups"] == [("Above cost", 0, 0), ("Below cost", 1, 110), ("At cost", 1, 200)]
+    assert review["drivers"]["below"] == D("0.5")
 
 
 def test_missing_and_zero_cost():
@@ -68,6 +77,7 @@ def test_balance_bridge_and_gaps(session):
     before.funds.clear()
     old, new = normalise(before), normalise(example())
     delta = movement(old, new)
+    assert (delta["previous_value"], delta["current_value"]) == (100, 350)
     assert (delta["total"], delta["prices"], delta["quantities"]) == (250, 20, 230)
     reverse = movement(new, old)
     assert (reverse["total"], reverse["prices"], reverse["quantities"]) == (-250, -40, -210)
@@ -76,6 +86,29 @@ def test_balance_bridge_and_gaps(session):
     points = balances(session.store.history("A"))
     assert len(points) == 2 and points[0] == (then.date().isoformat(), 100, 100)
     assert points[-1][1:] == (350, 320)
+
+
+def test_value_change_windows_end_on_latest_saved_ist_day(session):
+    session.store.clear("A")
+    latest = datetime(2026, 9, 30, 0, 5, tzinfo=IST)
+    portfolio = normalise(example())
+    for age in (0, 5, 30, 89, 91):
+        session.store.save("A", portfolio, latest - timedelta(days=age))
+
+    async def check():
+        url = "http://127.0.0.1:8142"
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(url, session)),
+                                     base_url=url) as client:
+            for period, span, start in [("7", 5, "25 Sep"), ("30", 30, "31 Aug"), ("90", 89, "03 Jul")]:
+                response = await client.get("/", params={"period": period})
+                assert f"{span} calendar days" in response.text
+                assert f"{start} 2026 to 30 Sep 2026 (IST)" in response.text
+                assert ("No saved snapshot at the start" in response.text) == (period != "30")
+
+            session.store.save("A", portfolio, latest + timedelta(days=8))
+            assert "No earlier snapshot in the 7 days ending 08 Oct 2026" in (await client.get("/")).text
+
+    asyncio.run(check())
 
 
 def test_saved_settings_and_launch_without_holdings(session):
