@@ -104,6 +104,7 @@ Suppose you still own two shares that cost ₹100 each. The latest price is ₹1
 | --- | --- |
 | Python is missing or too old | Install Python 3.11 or newer, reopen the terminal and start again. On Linux, make sure your Python installation includes `venv` and `pip`. |
 | Setup or download failed | Check your internet connection and make sure you can save files in the Kite Lens folder. Run the launcher again. |
+| Kite request failed | Check your connection and restart. If Kite reports an expired session, the launcher prompts for login once and retries. If the request still fails, share only the command name and exit code shown in parentheses. |
 | **Stale balances** | The last update failed. Check the timestamp before using the saved figures. Try **Refresh** again. |
 | Login expired or account changed | Stop Kite Lens with **Ctrl+C** and restart it. Follow Kite’s login prompts. The app checks your account before showing saved balances. |
 

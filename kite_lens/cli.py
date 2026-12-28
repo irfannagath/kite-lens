@@ -19,6 +19,13 @@ class AccountChanged(KiteError):
     pass
 
 
+LOGIN_ERRORS = (
+    b"missingsession", b"tokenexception", b"not logged in",
+    b"session expired", b"access token expired", b"auth expired",
+    b"run `kite auth login`", b"`kite auth login` interactively to log in",
+)
+
+
 @dataclass(frozen=True, repr=False)
 class Holdings:
     account: str
@@ -67,10 +74,11 @@ class Kite:
         except OSError:
             raise KiteError("Could not start Kite.") from None
         if result.returncode:
-            error = result.stderr + result.stdout
-            if any(tag in error for tag in (b"MissingSession", b"TokenException", b"not logged in")):
+            error = (result.stderr + b"\n" + result.stdout).lower()
+            if any(tag in error for tag in LOGIN_ERRORS):
                 raise SessionRequired("Reconnect by restarting Kite Lens.")
-            raise KiteError("Kite request failed.")
+            # Only the first two arguments are fixed command names.
+            raise KiteError(f"Kite request failed ({args[0]} {args[1]}, exit {result.returncode}).")
         try:
             return json.loads(result.stdout, parse_float=Decimal, parse_constant=invalid_number)
         except (ValueError, RecursionError, InvalidOperation):

@@ -68,6 +68,27 @@ def test_reject_incomplete_or_mixed_data(items, tmp_path):
     assert "private" not in str(exc.value)
 
 
+@pytest.mark.parametrize("failure", [
+    subprocess.CompletedProcess([], 1, b"", b"session expired; run `kite auth login`"),
+    subprocess.CompletedProcess([], 1, b'{"message":"Access token expired"}', b""),
+    subprocess.CompletedProcess([], 1, b"", b"run `kite` or `kite auth login` interactively to log in"),
+])
+def test_startup_prompts_for_login_and_rechecks_profile(tmp_path, failure):
+    with responses(failure, b"", PROFILE, b"[]", b"[]", PROFILE) as run:
+        session = Session.start(Kite("kite"), Store(tmp_path / "db"))
+    assert session.account == "TEST"
+    assert run.call_args_list[1].args[0] == ["kite", "auth", "login"]
+    assert run.call_args_list[2].args[0] == ["kite", "--json", "user", "profile"]
+
+
+def test_non_login_failure_identifies_request_without_leaking_output(tmp_path):
+    failure = subprocess.CompletedProcess([], 1, b"", b"private")
+    with responses(failure) as run, pytest.raises(KiteError) as exc:
+        Session.start(Kite("kite"), Store(tmp_path / "db"))
+    assert run.call_count == 1
+    assert "user profile" in str(exc.value) and "private" not in str(exc.value)
+
+
 def test_expiry_restarts_full_read_and_accepts_empty_accounts(tmp_path):
     expired = subprocess.CompletedProcess([], 1, b"", b"TokenException private")
     with responses(PROFILE, LISTED, expired, b"", PROFILE, b"[]", b"[]", PROFILE) as run:
